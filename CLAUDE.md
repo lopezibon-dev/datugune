@@ -19,22 +19,25 @@ Aplicación web que reúne en un solo sitio datos socioeconómicos oficiales de 
 
 ## 2. Casos de uso (MVP)
 
+Reglas de negocio (NA-01…NA-14): [docs/negozio-arauak.md](docs/negozio-arauak.md). Casos de uso (EK-01…EK-20): [docs/erabilera-kasuak.md](docs/erabilera-kasuak.md).
+
 **Estudiante (app2):**
 - Iniciar y cerrar sesión (solo estudiantes activos; no hay registro).
 - Panel de inicio con los indicadores clave de Euskadi, España y la UE.
 - Explorador: indicador + zonas + periodo → gráfico y tabla, con descarga de la tabla en CSV.
 - Comparar zonas (p. ej. inflación de Euskadi frente a España y la media de la UE).
 - Comparar dos indicadores en un mismo gráfico con **dos ejes verticales**, cada uno con su propia selección de zonas (cualquier combinación de indicadores y zonas; la única condición es la misma frecuencia).
-- Ficha de zona.
+- Ficha de zona (vista propia del menú): último valor de cada indicador de la zona, agrupado por concepto (el total primero y las variantes de edad o sexo sangradas debajo), con su periodo, unidad y fuente.
 - Transformaciones: variación interanual (%), variación respecto al periodo anterior, base 100 (solo en indicadores de nivel: BPG, población e índices; no en tasas), inflación acumulada en un periodo y diferencia de inflación Euskadi–España (KPI). Cada indicador del gráfico tiene su propia transformación, elegida entre las permitidas para él.
 - Chat con el chatbot.
 - Catálogo de indicadores (fuente y última actualización).
 
-**Estudiante (app móvil, Android):** las mismas funciones que app2, incluido el explorador con gráfico y tabla. La sesión se mantiene al volver a abrir la app. Sin conexión: avisa, desactiva las consultas nuevas y muestra la última consulta del explorador (filtros, datos y fecha) y el historial del chat, guardados en el dispositivo.
+**Estudiante (app móvil, Android):** las mismas funciones que app2, incluido el explorador con gráfico y tabla. La sesión se mantiene al volver a abrir la app. Sin conexión: avisa, desactiva las consultas nuevas y muestra la última consulta del explorador (filtros, datos y fecha) y el historial del chat, guardados en el dispositivo. Al cerrar sesión se borra el token, pero no los datos guardados; los datos se guardan con el id del usuario y, si inicia sesión otro estudiante, se borran los del anterior.
 
 **Administrador (app1):**
-- Gestionar usuarios (estudiantes), el catálogo de indicadores y las zonas. Solo el administrador da de alta a los estudiantes. Los estudiantes no se borran: se desactivan con `is_active` (Django y DRF rechazan el acceso de un usuario inactivo).
+- Gestionar usuarios (estudiantes), el catálogo de indicadores y las zonas. Solo el administrador da de alta a los estudiantes. Los estudiantes no se borran: se desactivan con `is_active` (Django y DRF rechazan el acceso de un usuario inactivo). El administrador cambia las contraseñas; el estudiante no puede cambiarla ni recuperarla.
 - **Panel de control** propio: estado de la última importación, botón «Eguneratu orain» y últimas consultas del chat, con el SQL generado.
+- **Chat de prueba** en el Panel de control: el administrador hace preguntas al chatbot y ve, además de la respuesta, el SQL generado, el resultado y el tiempo de respuesta. Usa el mismo servicio RAG que la API, sin pasar por app2, y se registra en `TxatKontsulta`.
 - Historial de importaciones.
 
 ## 3. Arquitectura
@@ -53,7 +56,7 @@ Dos aplicaciones en **Docker Compose**:
 
 **Escalabilidad:** como la API funciona con tokens, cualquier cliente (web o móvil) puede consumirla sin cambiar app1.
 
-**App móvil (React Native + Expo):** otro cliente de la misma REST API, a través de la misma URL pública de `/api/`. No cambia app1. Guarda en el dispositivo la última consulta del explorador y el historial del chat para usarlos sin conexión (AsyncStorage y SQLite) y el token en almacenamiento seguro (SecureStore).
+**App móvil (React Native + Expo):** otro cliente de la misma REST API, a través de la misma URL pública de `/api/`. No cambia app1. Guarda en el dispositivo la última consulta del explorador y el historial del chat para usarlos sin conexión (AsyncStorage y SQLite) y el token en almacenamiento seguro (SecureStore). Sigue la misma estructura que app2 (vista, hooks y módulo de API, con los mismos nombres); el código se copia y se adapta, no se comparte (sin monorepo).
 
 **Variante de despliegue:** existe una variante con app1 en una red local detrás de un firewall. Se documenta aparte y no condiciona esta arquitectura.
 
@@ -90,6 +93,8 @@ Dos aplicaciones en **Docker Compose**:
 
 ### Modelo
 
+Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md).
+
 - `Kontzeptua`, `Adierazlea`, `Lurraldea` y `Balioa`: las tablas principales. `Kontzeptua` agrupa los indicadores que miden lo mismo (p. ej. la tasa de paro de Eurostat, el paro juvenil y la EPA trimestral y anual); solo agrupa, no limita las comparaciones.
 - El periodo (`aldia`) es texto: `2026` (anual), `2026-Q4` (trimestral) o `2026-11` (mensual). La frecuencia está en `Adierazlea`; no hay columna de fecha.
 - `Adierazlea` guarda la fuente (FK a `Iturria`), el código del dataset, la unidad, la frecuencia y **los filtros que definen la serie** (dimensiones de Eurostat o códigos de serie del INE) en un **campo JSON**: "un indicador nuevo = una fila nueva".
@@ -108,7 +113,7 @@ Dos aplicaciones en **Docker Compose**:
 - Comando `eguneratu_datuak`, en dos modos:
   - **Incremental** (cron mensual o botón «Eguneratu orain»): vuelve a descargar los últimos 2-3 años.
   - **Carga inicial o recarga completa** (manual, ocasional): 20 años.
-- **Cada importación va en una transacción y es idempotente**: restricción única (indicador + zona + periodo) y upsert (`INSERT … ON DUPLICATE KEY UPDATE` en MySQL). **Nunca se vacía `Balioa`**.
+- **Cada importación va en una transacción por fuente (si una falla, las demás se guardan) y es idempotente**: restricción única (indicador + zona + periodo) y upsert (`INSERT … ON DUPLICATE KEY UPDATE` en MySQL). **Nunca se vacía `Balioa`**.
 - Cada importación se registra en `Inportazioa`.
 - **Tarea con más riesgo:** el adaptador de Eurostat (aplanar JSON-stat).
 
@@ -137,12 +142,12 @@ Dos aplicaciones en **Docker Compose**:
 2. **Usuario de base de datos de solo lectura** (`SELECT` solo sobre la vista) con su propia URL de conexión.
 3. Los errores **no** se devuelven al cliente (para no filtrar el esquema); se registran en el servidor. No devolver `str(e)`.
 4. Longitud máxima de la pregunta y límite de consultas por estudiante y día (throttling de DRF).
-5. El SQL **no** se muestra al estudiante: se guarda en `TxatKontsulta` y se ve en el Panel de control.
+5. El SQL **no** se muestra al estudiante: se guarda en `TxatKontsulta` y se ve en el Panel de control (últimas consultas y chat de prueba).
 
 ### Cuota de Groq
 
 - **Plan gratuito:** límites por día y por minuto. Cada pregunta hace unas 2 llamadas al LLM.
-- **Medido:** entre 1.800 y 2.000 tokens por pregunta, de los que entre 870 y 1.200 son prompt fijo (cada indicador más en la vista suma ~40, cada ejemplo de SQL ~80 y cada fila del resultado ~9). Da para unas 100 preguntas al día (200K tokens/día) y unas 4 por minuto (8K tokens/minuto): manda el límite de tokens, no el de peticiones.
+- **Medido:** entre 1.800 y 2.000 tokens por pregunta, de los que entre 870 y 1.200 son prompt fijo (cada indicador más en la vista suma ~40, cada ejemplo de SQL ~80 y cada fila del resultado ~9). Da para unas 100 preguntas al día (200K tokens/día) y unas 4 por minuto (8K tokens/minuto): manda el límite de tokens, no el de peticiones. Las preguntas del chat de prueba del Panel de control cuentan en la misma cuota.
 - La vista `rag_datuak` incluye pocos indicadores para que el prompt sea corto. Los gráficos pueden tener más. Si preguntan por un indicador que no está en la vista, el chatbot remite al menú de indicadores.
 - **Desarrollo:** modo simulado del LLM (`RAG_MODO=mock` con `MockLLM`). **Las pruebas automáticas y los agentes de IA nunca llaman a Groq.** Las pruebas reales las hace el autor, a mano.
 
