@@ -1,0 +1,158 @@
+# Datu-eredua
+
+Ereduaren erdigunea `Balioa` da: adierazle, lurralde eta aldi bakoitzeko balio bat. Adierazleak kontzeptuka taldekatzen dira, eta adierazle kalkulatuek beren jatorriak `AdierazleJatorria` taulan dituzte. Arau zehatzak: [negozio-arauak.md](negozio-arauak.md).
+
+## Entitate-erlazio diagrama
+
+![Entitate-erlazio eredua](irudiak/datu-eredua-ER.png)
+
+Oharrak:
+
+- `Adierazlea.kalkulua`: nulua, adierazlea deskargatzen bada.
+- `Balioa`: (`adierazlea_id`, `lurraldea_id`, `aldia`) bakarra (UQ).
+- `kodea` bakarra da (UQ) `Kontzeptua`, `Adierazlea`, `Iturria` eta `Lurraldea` entitateetan.
+- `Inportazioa.modua`: inkrementala / osoa.
+
+<details>
+<summary>Mermaid iturria</summary>
+
+```mermaid
+erDiagram
+    Kontzeptua ||--o{ Adierazlea : taldekatzen
+    Iturria ||--o{ Adierazlea : ematen
+    Iturria ||--o{ Inportazioa : erregistratzen
+    Adierazlea ||--o{ Balioa : dauka
+    Lurraldea ||--o{ Balioa : dauka
+    Adierazlea ||--o{ AdierazleJatorria : "kalkulatua"
+    Adierazlea ||--o{ AdierazleJatorria : "jatorria"
+    Erabiltzailea ||--o{ TxatKontsulta : egiten
+    Erabiltzailea ||--|| Token : du
+
+    Kontzeptua {
+        int id PK
+        string kodea
+        string izena
+        string deskribapena
+    }
+    Adierazlea {
+        int id PK
+        int kontzeptua_id FK
+        string kodea
+        string izena
+        int iturria_id FK
+        string dataset_kodea
+        string unitatea
+        string maiztasuna
+        string mota
+        string adina
+        string sexua
+        string kalkulua
+        json iragazkiak
+    }
+    Iturria {
+        int id PK
+        string kodea
+        string izena
+        string url
+        string lizentzia
+        string aipamena
+    }
+    Lurraldea {
+        int id PK
+        string kodea
+        string izena
+        string maila
+    }
+    Balioa {
+        int id PK
+        int adierazlea_id FK
+        int lurraldea_id FK
+        string aldia
+        decimal balioa
+    }
+    AdierazleJatorria {
+        int id PK
+        int kalkulatua_id FK
+        int jatorria_id FK
+    }
+    Inportazioa {
+        int id PK
+        datetime data
+        int iturria_id FK
+        string modua
+        string egoera
+        int errenkada_kopurua
+    }
+    TxatKontsulta {
+        int id PK
+        int erabiltzailea_id FK
+        text galdera
+        text sql_kodea
+        text emaitza
+        float erantzun_denbora
+        datetime data
+    }
+    Erabiltzailea {
+        int id PK
+        string username
+        bool is_staff
+    }
+    Token {
+        string key PK
+        int user_id FK
+        datetime created
+    }
+```
+
+</details>
+
+## Entitateak
+
+Hamar entitate daude: lau datuetarako, bat kalkulatuen jatorrietarako, bat iturrietarako, bi erregistroetarako, eta Django-ren erabiltzailea bere tokenarekin.
+
+| Entitatea | Zertarako | Eremu nagusiak |
+| --- | --- | --- |
+| `Kontzeptua` | Gauza bera neurtzen duten adierazleak taldekatzen ditu (adib. langabezia-tasa). Taldekatu bakarrik egiten du; ez du konparazioa mugatzen. | `id`, `kodea` (UQ), `izena`, `deskribapena` |
+| `Adierazlea` | Serie bakoitza: «adierazle berri bat = errenkada berri bat». | `id`, `kontzeptua_id` (FK), `kodea` (UQ), `izena`, `iturria_id` (FK), `dataset_kodea`, `unitatea`, `maiztasuna`, `mota`, `adina`, `sexua`, `kalkulua`, `iragazkiak` (JSON) |
+| `Iturria` | Datu-iturriak (Eurostat, INE): esteka, lizentzia eta nola aipatu. Katalogoak eta kredituek hemendik erakusten dituzte. | `id`, `kodea` (UQ), `izena`, `url`, `lizentzia`, `aipamena` |
+| `Lurraldea` | EB27, herrialdeak eta Espainiako erkidegoak. | `id`, `kodea` (UQ), `izena`, `maila` |
+| `Balioa` | Adierazle, lurralde eta aldi bakoitzeko balio bat. | `id`, `adierazlea_id` (FK), `lurraldea_id` (FK), `aldia`, `balioa` |
+| `AdierazleJatorria` | Adierazle kalkulatu bakoitza bere jatorrizko adierazleekin lotzen du. | `id`, `kalkulatua_id` (FK), `jatorria_id` (FK) |
+| `Inportazioa` | Inportazioen historia. | `id`, `data`, `iturria_id` (FK), `modua` (inkrementala / osoa), `egoera`, `errenkada_kopurua` |
+| `TxatKontsulta` | Txataren erregistroa; SQLa Kontrol-panelean bakarrik ikusten da, azken kontsultak `data`-ren arabera ordenatuta. | `id`, `erabiltzailea_id` (FK), `galdera`, `sql_kodea`, `emaitza`, `erantzun_denbora`, `data` |
+| `Erabiltzailea` eta `Token` | Django-ren erabiltzaileak eta DRF-ren tokenak. Rola: `is_staff` = administratzailea (app1); gainerakoak ikasleak (app2 eta mugikorra). | `id`, `username`, `is_staff` · `key`, `user_id` (FK), `created` |
+
+- `adina` eta `sexua` DatuGune-ren etiketak dira, iturri guztientzat berdinak (lehenetsia: Guztira). Iturri bakoitzaren kodeak `iragazkiak` JSONean daude, eta egokitzaileak bakarrik irakurtzen ditu.
+- `kalkulua` nulua da adierazlea deskargatzen bada. Bestela, funtzioaren izena da (adib. `bpg_biztanleko`, `urteko_batez_bestekoa`).
+- `aldia` testua da: `2026` (urtekoa), `2026-Q4` (hiruhilekoa) edo `2026-11` (hilekoa). Ez dago data-zutaberik.
+
+## Erlazioak
+
+Erlazio guztiak 1:N dira, erabiltzailea eta tokena izan ezik (1:1).
+
+| Erlazioa | Kardinalitatea | Esanahia |
+| --- | --- | --- |
+| Kontzeptua → Adierazlea | 1:N | Kontzeptu batek adierazle bat edo gehiago taldekatzen ditu; adierazle bakoitza kontzeptu bakar batena da. |
+| Iturria → Adierazlea | 1:N | Iturri batek adierazle asko ditu. Kalkulatu batek bere jatorrien iturria du. |
+| Iturria → Inportazioa | 1:N | Inportazio bakoitza iturri bakar batena da. |
+| Adierazlea → Balioa | 1:N | Adierazle batek balio asko ditu (lurralde eta aldi bakoitzeko bat). |
+| Lurraldea → Balioa | 1:N | Lurralde batek balio asko ditu (adierazle eta aldi bakoitzeko bat). |
+| Adierazlea → AdierazleJatorria (`kalkulatua_id`) | 1:N | Kalkulatu batek jatorri bat edo gehiago ditu (BPG biztanleko: BPG eta biztanleria). |
+| Adierazlea → AdierazleJatorria (`jatorria_id`) | 1:N | Adierazle deskargatu bat kalkulatu baten edo gehiagoren jatorria izan daiteke. |
+| Erabiltzailea → TxatKontsulta | 1:N | Erabiltzaile batek (ikasleak txatean, administratzaileak kontrol-paneleko proba-txatean) kontsulta asko egiten ditu. |
+| Erabiltzailea → Token | 1:1 | Erabiltzaile bakoitzak token bat du. |
+
+`AdierazleJatorria`-ren bi erlazioek `Adierazlea` bera beste `Adierazlea` batzuekin lotzen dute (N:M bere buruarekin). Taula da jatorrien iturri bakarra: kalkulu-funtzio bakoitzak jatorriak kodearen bidez jasotzen ditu, ez ordenaren bidez.
+
+## Arauak
+
+Ereduak arau hauek betetzen ditu; batzuk datu-basean daude (UQ, FK) eta beste batzuk zerbitzu-geruzan.
+
+1. **Balio bakarra:** `Balioa`-n (adierazlea, lurraldea, aldia) bakarra da. Inportazioa idenpotentea da: update/insert bidez (`INSERT … ON DUPLICATE KEY UPDATE`), eta `Balioa` ez da inoiz husten.
+2. **Bi faseko inportazioa:** lehenik iturrietatik deskargatzen da; gero, kalkulatuak kalkulatu eta gordetzen dira. Transakzio bat iturri bakoitzeko: iturri batek huts egiten badu, besteenak gordetzen dira.
+3. **Kalkulatuen jatorria:** kalkulatu bat adierazle deskargatuetatik bakarrik kalkulatzen da, inoiz ez beste kalkulatu batetik. `AdierazleJatorria` `kalkulua` nulua ez duten adierazleentzat bakarrik erabiltzen da.
+4. **Kalkulatuak (MVP):** BPG biztanleko = BPG / biztanleria. BJA urtekoa = lau hiruhilekoen batez bestekoa, urte osoekin bakarrik.
+5. **Konparazioa:** grafiko batean edozein adierazle eta lurralde konbina daiteke; baldintza bakarra maiztasun bera izatea da. Adierazle bakoitzak bere lurralde-hautaketa du. Interfazearen araua da, ez datu-basearena.
+6. **Txatbota:** `rag_datuak` SQL bista laua da (ez entitatea), eta txatbotak ikusten duen bakarra. Irakurtzeko soilik den erabiltzaile batek atzitzen du.
+
+**Eraldaketak `mota`-ren arabera.** `maila` (BPG, biztanleria): urte arteko aldakuntza, aurreko aldiarekiko aldakuntza eta 100 oinarria. `indizea` (KPI, KPIH): horiek, gehi inflazio metatua eta inflazio-aldea. `tasa` (langabezia, zorra): urte arteko eta aurreko aldiarekiko aldakuntza, puntuetan; 100 oinarririk gabe. APIak balioztatzen du (400 baimenduta ez badago); app2k baimendutakoak bakarrik eskaintzen ditu.
