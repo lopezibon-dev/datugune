@@ -1,0 +1,32 @@
+# Sekretuak eta ingurune-aldagaiak
+.env
+*.env
+credentials.json
+
+# Python / Django
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.sqlite3
+staticfiles/
+media/
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+
+# Node / React / Expo
+node_modules/
+dist/
+build/
+coverage/
+.expo/
+*.log
+
+# Editoreak eta sistema eragilea
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

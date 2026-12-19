@@ -1,0 +1,205 @@
+# DatuGune — CLAUDE.md
+
+> Contexto del proyecto para agentes de IA (Claude Code y Proyecto de Claude).
+> Es la **fuente de verdad** del alcance, la arquitectura y las convenciones.
+> Este archivo es **público** (repo de GitHub): no añadir rutas locales, datos personales ni información interna.
+
+## 1. Qué es
+
+**DatuGune** — *datu sozioekonomikoak, toki bakarrean*.
+Aplicación web que reúne en un solo sitio datos socioeconómicos oficiales de **Eurostat** e **INE** y los ofrece de forma sencilla:
+- gráficos y tablas para las consultas habituales;
+- un **chatbot RAG Text-to-SQL** para preguntas en lenguaje natural.
+
+**Público:** estudiantes de Económicas y Empresariales (en el futuro, cualquier ciudadano).
+**Valor:** menos pasos hasta el dato, nombres comprensibles en lugar de códigos técnicos (p. ej. `prc_hicp_manr`), un único punto de acceso para UE27, España y comunidades autónomas, y preguntas libres sin un endpoint por caso.
+
+**Contexto:** proyecto del ciclo superior de DAW. **Nada de sobreingeniería.**
+**Hito:** MVP («MVPa prest»).
+
+## 2. Casos de uso (MVP)
+
+**Estudiante (app2):**
+- Iniciar y cerrar sesión (solo estudiantes activos; no hay registro).
+- Panel de inicio con los indicadores clave de Euskadi, España y la UE.
+- Explorador: indicador + zonas + periodo → gráfico y tabla, con descarga de la tabla en CSV.
+- Comparar zonas (p. ej. inflación de Euskadi frente a España y la media de la UE).
+- Comparar dos indicadores en un mismo gráfico con **dos ejes verticales**, cada uno con su propia selección de zonas (cualquier combinación de indicadores y zonas; la única condición es la misma frecuencia).
+- Ficha de zona.
+- Transformaciones: variación interanual (%), variación respecto al periodo anterior, base 100 (solo en indicadores de nivel: BPG, población e índices; no en tasas), inflación acumulada en un periodo y diferencia de inflación Euskadi–España (KPI). Cada indicador del gráfico tiene su propia transformación, elegida entre las permitidas para él.
+- Chat con el chatbot.
+- Catálogo de indicadores (fuente y última actualización).
+
+**Estudiante (app móvil, Android):** las mismas funciones que app2, incluido el explorador con gráfico y tabla. La sesión se mantiene al volver a abrir la app. Sin conexión: avisa, desactiva las consultas nuevas y muestra la última consulta del explorador (filtros, datos y fecha) y el historial del chat, guardados en el dispositivo.
+
+**Administrador (app1):**
+- Gestionar usuarios (estudiantes), el catálogo de indicadores y las zonas. Solo el administrador da de alta a los estudiantes. Los estudiantes no se borran: se desactivan con `is_active` (Django y DRF rechazan el acceso de un usuario inactivo).
+- **Panel de control** propio: estado de la última importación, botón «Eguneratu orain» y últimas consultas del chat, con el SQL generado.
+- Historial de importaciones.
+
+## 3. Arquitectura
+
+Dos aplicaciones en **Docker Compose**:
+
+- **app1 — Django** (monolítica, MVC/MVT): modelos, capa de servicios, admin de Django, Panel de control propio, REST API (DRF), importación de datos y RAG. Servida con **Apache + mod_wsgi**.
+- **app2 — React** (web, responsive): frontend de los estudiantes. **No accede a la base de datos**: solo usa la REST API de app1. Servida por **Apache**, que entrega la versión compilada de React y pasa `/api/` a app1 con `mod_proxy`.
+- **MySQL**.
+- **Tarea programada** (cron, mensual) que ejecuta el comando `eguneratu_datuak` en modo incremental.
+- **Servicios externos:** Eurostat API (JSON-stat, sin clave), INE API (JSON, sin clave) y Groq (LLM).
+
+**Seguridad de la separación:** el estudiante solo llega a app2 y, a través de ella, a `/api/`. El admin y el Panel de control de app1 **no se publican hacia fuera**: se restringen en la configuración de Apache (solo desde el servidor). Desde fuera solo existen los endpoints de la API, protegidos con token y rol.
+
+**Producción:** app1 y app2 pueden ir en servidores distintos. El Apache de app2 sigue pasando `/api/` a app1, por HTTPS, y app1 solo acepta peticiones del servidor de app2. El navegador y la app móvil solo conocen la URL de app2.
+
+**Escalabilidad:** como la API funciona con tokens, cualquier cliente (web o móvil) puede consumirla sin cambiar app1.
+
+**App móvil (React Native + Expo):** otro cliente de la misma REST API, a través de la misma URL pública de `/api/`. No cambia app1. Guarda en el dispositivo la última consulta del explorador y el historial del chat para usarlos sin conexión (AsyncStorage y SQLite) y el token en almacenamiento seguro (SecureStore).
+
+**Variante de despliegue:** existe una variante con app1 en una red local detrás de un firewall. Se documenta aparte y no condiciona esta arquitectura.
+
+**Transformaciones en la API:** cuando se pide una transformación, la API usa los periodos anteriores al rango que necesite (p. ej. para la variación interanual); app2 solo pide el rango que muestra.
+
+### Patrones (los justificados, ninguno más)
+
+- **MVC/MVT** de Django.
+- **Capa de servicios:** la lógica no va en las vistas ni en el admin; ambos llaman a los mismos servicios.
+- **Interfaz (contrato) + adaptadores por fuente:** interfaz `DatuIturria`, con los adaptadores `EurostatIturria` e `IneIturria`. Cada adaptador convierte su formato a un formato común.
+- **Inyección de dependencias sencilla:** el servicio de importación recibe la fuente como parámetro, así que se puede probar sin red con una fuente falsa.
+- **Descartados a propósito:** Repository, Unit of Work, factorías y singletons. Django ya trae el ORM y `transaction.atomic`.
+
+## 4. Datos
+
+### Indicadores (MVP)
+
+| Indicador | Fuente | Nivel | Frecuencia |
+|---|---|---|---|
+| BPG (PIB) | Eurostat | país (UE27) y región NUTS2 | anual |
+| Población | Eurostat | país y región | anual |
+| Tasa de paro | Eurostat | país (UE27) | anual |
+| Paro juvenil (<25) | Eurostat | país (UE27) | anual |
+| Deuda pública (% del BPG) | Eurostat | país (UE27) | anual |
+| Inflación IPCA (KPIH) | Eurostat | país (UE27) | mensual |
+| Inflación IPC (KPI) | INE | España y regiones (CCAA) | mensual |
+| Tasa de paro EPA (BJA) | INE | España y regiones (CCAA) | trimestral |
+
+- **Calculados:** **BPG por habitante** = BPG / población, y **tasa de paro EPA anual** = media de los cuatro trimestres, solo con años completos. Se calculan y guardan en app1 al final de cada importación, y se etiquetan como «kalkulatua».
+- **Regiones:** solo las de España. Las NUTS2 de Eurostat coinciden con las CCAA.
+- **Periodo:** carga inicial de 20 años. Los códigos exactos de los datasets se confirman al implementar.
+- **Inflación:** del IPC y del IPCA se guarda **solo el índice**. Las tasas (mensual, anual y acumulada) se calculan en app1 al consultar. Acumulada = índice final / índice inicial − 1.
+- **Filtros (MVP):** apuntan a los totales, sin desglose por edad ni sexo, salvo que el propio indicador lo defina (p. ej. paro juvenil).
+
+### Modelo
+
+- `Kontzeptua`, `Adierazlea`, `Lurraldea` y `Balioa`: las tablas principales. `Kontzeptua` agrupa los indicadores que miden lo mismo (p. ej. la tasa de paro de Eurostat, el paro juvenil y la EPA trimestral y anual); solo agrupa, no limita las comparaciones.
+- El periodo (`aldia`) es texto: `2026` (anual), `2026-Q4` (trimestral) o `2026-11` (mensual). La frecuencia está en `Adierazlea`; no hay columna de fecha.
+- `Adierazlea` guarda la fuente (FK a `Iturria`), el código del dataset, la unidad, la frecuencia y **los filtros que definen la serie** (dimensiones de Eurostat o códigos de serie del INE) en un **campo JSON**: "un indicador nuevo = una fila nueva".
+- `Adierazlea.adina` y `Adierazlea.sexua`: población de la serie (Guztira por defecto). Cada combinación es un indicador. Son etiquetas propias, iguales para todas las fuentes; los códigos de cada fuente siguen en el JSON.
+- Indicadores calculados: `Adierazlea.kalkulua` (nulo si se descarga; si no, el nombre de la función) y la tabla `AdierazleJatorria` (`kalkulatua_id`, `jatorria_id`), que enlaza cada calculado con sus orígenes. La importación tiene dos fases: 1) descarga de las fuentes; 2) cálculo y guardado de los calculados, con una función por cálculo que recibe sus orígenes por código. Un calculado solo sale de indicadores descargados.
+- `Adierazlea.mota`: tipo de indicador, que decide qué transformaciones admite. `maila` (BPG, población, BPG por habitante): interanual, respecto al periodo anterior y base 100. `indizea` (KPI, KPIH): las de `maila`, más inflación acumulada y diferencia de inflación. `tasa` (paro, deuda en % del BPG): interanual y respecto al periodo anterior, en puntos; sin base 100. La API valida la combinación y responde 400 si no está permitida; app2 solo ofrece las permitidas.
+- `Iturria`: las fuentes (Eurostat, INE) con su enlace, su licencia y el texto con el que se citan; el catálogo y los créditos las muestran desde aquí.
+- `Inportazioa`: historial de importaciones (fecha, fuente, modo —incremental o completo—, estado, número de filas).
+- `TxatKontsulta`: registro del chat (usuario, fecha, pregunta, SQL generado, resultado, tiempo de respuesta). La fecha ordena las últimas consultas en el Panel de control.
+- Usuarios de Django y tokens de DRF. Rol: `is_staff` = administrador (app1); el resto, estudiantes (app2). En el MVP no hace falta una gestión de roles propia.
+- Vista SQL **`rag_datuak`**: plana, la única que ve el chatbot. Columnas: `adierazlea`, `unitatea`, `maiztasuna`, `lurraldea`, `aldia`, `balioa` y `urte_arteko_aldaketa_pct` (variación interanual, calculada por la vista). Además del índice de precios, la vista añade filas de un indicador derivado de tasa de inflación (p. ej. «Inflazio-tasa (KPI)»): con `aldia` anual, la tasa de diciembre; con `aldia` mensual, la tasa interanual de ese mes.
+
+### Importación
+
+- Se descargan los datos **filtrados por zona y periodo**, nunca datasets enteros.
+- Comando `eguneratu_datuak`, en dos modos:
+  - **Incremental** (cron mensual o botón «Eguneratu orain»): vuelve a descargar los últimos 2-3 años.
+  - **Carga inicial o recarga completa** (manual, ocasional): 20 años.
+- **Cada importación va en una transacción y es idempotente**: restricción única (indicador + zona + periodo) y upsert (`INSERT … ON DUPLICATE KEY UPDATE` en MySQL). **Nunca se vacía `Balioa`**.
+- Cada importación se registra en `Inportazioa`.
+- **Tarea con más riesgo:** el adaptador de Eurostat (aplanar JSON-stat).
+
+## 5. RAG Text-to-SQL
+
+- **Stack:** Django + SQLAlchemy (`create_engine` desde una URL de entorno) + LlamaIndex (`SQLDatabase`, `NLSQLTableQueryEngine`) + Groq (`openai/gpt-oss-120b`) + `MockEmbedding(embed_dim=1)`.
+- **Sin** bases vectoriales, embeddings reales ni LLMs locales (Ollama).
+- La respuesta se basa solo en el resultado del SQL, y siempre en el idioma de la interfaz (euskera en el MVP).
+
+### Configuración del LLM (medida en pruebas)
+
+- `reasoning_effort="low"`.
+- **Prompt propio** que pide solo el SQL. El prompt por defecto de LlamaIndex hace que el modelo invente un resultado y una respuesta, y eso gasta tokens.
+- **Respuesta resumida**, sin copiar las filas del resultado.
+- **Fórmulas fijas, calculadas en la vista** (variación interanual, tasa de inflación): el modelo lee el valor, no lo calcula. El único cálculo que hace es la inflación acumulada, a partir del índice.
+- **Ejemplos de SQL en el contexto** para los cálculos que quedan (p. ej. inflación acumulada). Sin ellos, el modelo falla.
+- **Nombres sin ambigüedad:** un solo nombre por concepto en la vista; lo que distingue el dato anual del mensual es el formato de `aldia`. El contexto incluye cómo se escriben los meses en la pregunta (p. ej. «urria», «urrian» = `-10`).
+- **El contexto se pasa con `context_query_kwargs`.** `NLSQLTableQueryEngine` no tiene parámetro `context_str`: si se pasa, lo ignora sin dar error.
+- **Sin `LIMIT` de filas:** ahorra poco y corta la serie sin avisar. Las series traen `aldia` y `ORDER BY aldia`.
+- **Número y periodo escritos por Python:** si el resultado es una sola fila, el valor y el periodo de la respuesta los escribe el código (el periodo, en el idioma de la interfaz, p. ej. «2024ko urria»), y el modelo no los redacta. Con varias filas, el modelo resume y remite al Explorador para ver la serie.
+- Si el indicador no está en la vista, remite al catálogo de indicadores de DatuGune, nunca a herramientas externas.
+
+### Seguridad
+
+1. `include_tables=["rag_datuak"]`: lista blanca **programática**, no por prompt.
+2. **Usuario de base de datos de solo lectura** (`SELECT` solo sobre la vista) con su propia URL de conexión.
+3. Los errores **no** se devuelven al cliente (para no filtrar el esquema); se registran en el servidor. No devolver `str(e)`.
+4. Longitud máxima de la pregunta y límite de consultas por estudiante y día (throttling de DRF).
+5. El SQL **no** se muestra al estudiante: se guarda en `TxatKontsulta` y se ve en el Panel de control.
+
+### Cuota de Groq
+
+- **Plan gratuito:** límites por día y por minuto. Cada pregunta hace unas 2 llamadas al LLM.
+- **Medido:** entre 1.800 y 2.000 tokens por pregunta, de los que entre 870 y 1.200 son prompt fijo (cada indicador más en la vista suma ~40, cada ejemplo de SQL ~80 y cada fila del resultado ~9). Da para unas 100 preguntas al día (200K tokens/día) y unas 4 por minuto (8K tokens/minuto): manda el límite de tokens, no el de peticiones.
+- La vista `rag_datuak` incluye pocos indicadores para que el prompt sea corto. Los gráficos pueden tener más. Si preguntan por un indicador que no está en la vista, el chatbot remite al menú de indicadores.
+- **Desarrollo:** modo simulado del LLM (`RAG_MODO=mock` con `MockLLM`). **Las pruebas automáticas y los agentes de IA nunca llaman a Groq.** Las pruebas reales las hace el autor, a mano.
+
+## 6. Tecnologías
+
+- **Backend:** Python, Django y Django REST Framework (TokenAuthentication, `permission_classes`, throttling).
+- **RAG:** LlamaIndex, Groq y SQLAlchemy.
+- **Frontend:**
+  - React (web, responsive), React-Bootstrap, `fetch` y promesas.
+  - Chart.js con `react-chartjs-2` (incluidos los gráficos de dos ejes).
+  - `react-i18next`: el MVP solo en euskera, pero todos los textos de la interfaz con `t()` desde el principio.
+  - Las llamadas a la API van en un **módulo separado** de los componentes.
+  - Las **transformaciones** (variación interanual, variación respecto al periodo anterior, base 100, inflación acumulada y diferencia de inflación) se calculan en **app1** y la API las devuelve ya hechas. app2 solo pide, recibe y muestra los datos: no transforma los datos, solo reorganiza la lista plana que devuelve la API en una estructura indexada por indicador, zona y periodo, para el gráfico y la tabla. Así la lógica no se duplica en la app móvil.
+- **Base de datos:** MySQL.
+- **Despliegue:** Docker Compose, Apache + mod_wsgi (app1), Apache + `mod_proxy` (app2). HTTPS con certificado autofirmado (`mod_ssl`): opcional en el Apache de app2; en producción, también en app1 para el tramo app2 → app1.
+- **Móvil:** React Native con Expo (Android): AsyncStorage, expo-sqlite y expo-secure-store. La forma de probarla está pendiente.
+- **Calidad:** GitHub Actions, con dos workflows: `tests.yml` (tests en cada push a `develop` y `main` y en cada pull request; los push a las ramas de issue no lo lanzan) y `sonar.yml` (SonarCloud: análisis, cobertura y Quality Gate, en las PR hacia `main` y en cada push a `main`, que solo ocurren al cerrar un hito: app1, app2 web y app móvil; también bajo demanda con `workflow_dispatch`). La Gate espera al resultado (`sonar.qualitygate.wait=true`) y `main` está protegida: si la Gate falla, no se puede hacer el merge. El análisis automático de SonarCloud está desactivado. Los secretos (`SONAR_TOKEN`) van en GitHub Secrets. Plan Free: se usa la Quality Gate «Sonar way»; para la cobertura se excluyen migraciones, settings, admin y vistas JSX.
+- **Metodología:** Git, GitHub, GitHub Projects (Kanban), GitHub Actions y diagrama de Gantt.
+
+## 7. Diseño de interfaces
+
+- **app1:** minimalista, con algún color de acento.
+- **app2:** aspecto moderno y profesional, sin recargar. **Guía de estilo** sencilla: colores, tipografía y logo.
+- **Componentes React-Bootstrap previstos:** barra de navegación responsive, tarjetas para los indicadores clave y desplegables para elegir zonas. El resto, según haga falta.
+- **Explorador:** arriba, una tarjeta (Card) por indicador, con concepto, variante, transformación y su selección de zonas. La segunda aparece con el botón «+ Bigarren adierazlea» y solo ofrece indicadores de la misma frecuencia. Una tercera tarjeta reúne los ajustes del gráfico (periodo, tipo de gráfico, un eje o dos). Debajo, los indicadores clave, el gráfico y la tabla. Responsive: tres tarjetas por fila, luego dos y, en pantalla estrecha, una.
+- **Diagramas de maquetación por bloques** (ancho y móvil) y **HTML semántico**.
+- **Documentación final:** sección de diseño (guía de estilo, componentes, maquetación) y créditos/licencias (logo propio, iconos y fuentes libres, citar Eurostat e INE).
+
+## 8. Fuera del MVP
+
+- Rol de profesor.
+- Interfaz en varios idiomas (eu/es/en).
+- Más indicadores en el chat.
+- Integración con otros sistemas a través de la API.
+- Alertas y otras exportaciones de datos (en el MVP solo el CSV del Explorador).
+
+**Descartados:** Laravel, Nginx/Gunicorn, Figma, patrones de más.
+
+## 9. Convenciones
+
+- **Idiomas:**
+  - Nombres de código en **euskera** (con sufijos técnicos en inglés, como `IturriaService`), comentarios en euskera.
+  - Commits, PRs, issues y `docs/` en euskera.
+  - Este archivo y los prompts a los agentes, en **castellano**.
+- **Prioridad:** la simplicidad que se pueda explicar está por encima del "purismo"; buenas prácticas (SRP, DI, DRY) sin abstracciones sin un beneficio claro.
+- **Git:** el desarrollo va en `develop`. Una rama y una PR por issue hacia `develop` (*Squash and merge*; el issue se cierra a mano y la rama se borra). Si un issue sigue en otro PC, commit de trabajo en su rama + push; el squash lo quita del historial de `develop`. Al cerrar un hito, PR `develop` → `main` (*Create a merge commit*, nunca squash), que lanza SonarCloud. El autor hace los commits y los merges.
+- **Sin atribución a IA** en commits ni PRs (nada de `Co-Authored-By` ni pies del tipo "Generated with…").
+- **Git y GitHub con visto bueno:** los agentes pueden ayudar con la gestión de git y GitHub (commits, push, PRs, issues), pero antes de ejecutar cualquier operación proponen lo que van a hacer (comandos, mensaje de commit en euskera, título y descripción de la PR) y esperan el visto bueno explícito del autor.
+- **Cambios en este archivo:** si `CLAUDE.md` tiene cambios sin commitear, se incluyen en el commit del issue en curso, junto al resto de cambios de la rama. No se mencionan en el mensaje de commit, en los tags, ni en el título o la descripción de la PR: el autor ya los ha aprobado durante el trabajo.
+
+## 10. Reglas para agentes de IA
+
+1. **No leer, listar ni mostrar ficheros de secretos** (`.env`, `tokena.env`, `entorno.env`, `credentials.json`). Las variables se consumen con `os.getenv` / `python-dotenv`.
+2. **No llamar a Groq.** Usar siempre el modo simulado del LLM.
+3. **Antes de escribir código**, valorar el prompt recibido: qué detalles faltan, contradicciones o riesgos. Esperar el visto bueno si hay dudas.
+4. **Una sesión por issue.** No adelantar trabajo de otros issues.
+5. **No añadir dependencias ni patrones** fuera de lo descrito aquí sin preguntar (sobre todo: nada de bases vectoriales, Ollama ni embeddings reales).
+6. **Este archivo es público:** al modificarlo, nada de rutas locales, datos personales ni información interna.
+7. **Cada decisión vive solo en su sección:** si algo cambia, se reescribe esa sección. No hay registro de cambios aparte.
+8. **Git y GitHub solo con visto bueno** y sin atribución a IA (ver sección 9).
