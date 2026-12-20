@@ -68,6 +68,7 @@ Dos aplicaciones en **Docker Compose**:
 - **Capa de servicios:** la lógica no va en las vistas ni en el admin; ambos llaman a los mismos servicios.
 - **Interfaz (contrato) + adaptadores por fuente:** interfaz `DatuIturria`, con los adaptadores `EurostatIturria` e `IneIturria`. Cada adaptador convierte su formato a un formato común.
 - **Inyección de dependencias sencilla:** el servicio de importación recibe la fuente como parámetro, así que se puede probar sin red con una fuente falsa.
+- **Reutilizar lo que trae el framework** («no reinventar la rueda»): usuarios, autenticación, tokens, admin, validación y protección contra XSS y SQLi vienen de Django y DRF; el tiempo de desarrollo va a la lógica de negocio y al diseño.
 - **Descartados a propósito:** Repository, Unit of Work, factorías y singletons. Django ya trae el ORM y `transaction.atomic`.
 
 ## 4. Datos
@@ -104,7 +105,8 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
 - `Iturria`: las fuentes (Eurostat, INE) con su enlace, su licencia y el texto con el que se citan; el catálogo y los créditos las muestran desde aquí.
 - `Inportazioa`: historial de importaciones (fecha, fuente, modo —incremental o completo—, estado, número de filas).
 - `TxatKontsulta`: registro del chat (usuario, fecha, pregunta, SQL generado, resultado, tiempo de respuesta). La fecha ordena las últimas consultas en el Panel de control.
-- Usuarios de Django y tokens de DRF. Rol: `is_staff` = administrador (app1); el resto, estudiantes (app2). En el MVP no hace falta una gestión de roles propia.
+- **Usuarios:** se usan el usuario de Django (`auth_user`) y el token de DRF, sin modelo propio. En el diseño se llaman `Erabiltzailea` y `Token`, y la FK es `erabiltzailea_id` (en el token de DRF, `user_id`). Campos usados: `username` (el email del estudiante; no hay campo email aparte), `password` (hash), `is_staff` (administrador, app1; el resto, estudiantes) e `is_active` (desactivar). El administrador es la cuenta de superusuario (`is_staff` + `is_superuser`). En el MVP no hace falta una gestión de roles propia.
+- **Tokens:** se crean en el primer inicio de sesión (`obtain_auth_token`) y se reutilizan; no caducan. Sin logout en el servidor: al cerrar sesión, el cliente borra el token. Cuando el administrador cambia una contraseña, se borra el token del estudiante.
 - Vista SQL **`rag_datuak`**: plana, la única que ve el chatbot. Columnas: `adierazlea`, `unitatea`, `maiztasuna`, `lurraldea`, `aldia`, `balioa` y `urte_arteko_aldaketa_pct` (variación interanual, calculada por la vista). Además del índice de precios, la vista añade filas de un indicador derivado de tasa de inflación (p. ej. «Inflazio-tasa (KPI)»): con `aldia` anual, la tasa de diciembre; con `aldia` mensual, la tasa interanual de ese mes.
 
 ### Importación
@@ -208,3 +210,4 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
 6. **Este archivo es público:** al modificarlo, nada de rutas locales, datos personales ni información interna.
 7. **Cada decisión vive solo en su sección:** si algo cambia, se reescribe esa sección. No hay registro de cambios aparte.
 8. **Git y GitHub solo con visto bueno** y sin atribución a IA (ver sección 9).
+9. **En el modelo de datos, no omitir las entidades del framework** que intervienen en un caso de uso (usuario, token): se documentan con los campos que usa el proyecto.

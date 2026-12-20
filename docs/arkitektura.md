@@ -34,6 +34,7 @@ Bezeroek Bista eta Kontrolatzailea baino ez dute: osagaiak (bista), hook propioa
 
 ## Diseinu-ereduak (justifikatutakoak bakarrik)
 
+- **Frameworkak dakarrena berrerabili («gurpila ez berrasmatu»):** Django-k eta DRF-k erabiltzaileak, pasahitzen hasha, saio-hasiera, tokenak, administrazio-panela, sarreren balidazioa (formularioak eta serializers) eta XSS eta SQL injekzioaren aurkako babesa (autoescape eta ORMa) dakartzate. Espezifikazioarekin bat datozenean, horiek erabiltzen dira, eta garapen-denbora negozio-logikan, arkitekturan, datu-ereduan eta erabilera-kasuetan jartzen da. Adibidea: `Erabiltzailea` eta `Token` ([datu-eredua](datu-eredua.md)).
 - **MVC (MVT):** Django-ren egitura estandarra.
 - **Zerbitzu-geruza:** logika ez dago ez ikuspegietan ez administrazio-panelean; guztiek zerbitzu berak erabiltzen dituzte.
 - **Interfazea + iturri bakoitzeko adaptatzaileak:** `DatuIturria` interfazea, `EurostatIturria` eta `IneIturria` adaptatzaileekin; bakoitzak bere formatua formatu komunera bihurtzen du. Iturri berri bat = adaptatzaile berri bat.

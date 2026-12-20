@@ -53,7 +53,7 @@ Lau kasu deskribatzen dira xehe: sarbidea, esploratzailea, txatbota eta inportaz
 - **Aktorea:** Ikaslea (app2 edo mugikorra). Administratzaileak Django-ren saio-hasiera estandarra erabiltzen du app1en.
 - **Aurrebaldintza:** administratzaileak ikaslea alta emanda du, eta aktibo dago.
 - **Fluxu nagusia:**
-  1. Ikasleak erabiltzaile-izena eta pasahitza idazten ditu.
+  1. Ikasleak emaila eta pasahitza idazten ditu.
   2. app2k edo mugikorrak APIari bidaltzen dizkio.
   3. APIak egiaztatzen ditu eta token bat itzultzen du.
   4. Bezeroak tokena gordetzen du eta hasierako panela erakusten du (EK-03).

@@ -8,10 +8,15 @@ Ereduaren erdigunea `Balioa` da: adierazle, lurralde eta aldi bakoitzeko balio b
 
 Oharrak:
 
-- `Adierazlea.kalkulua`: nulua, adierazlea deskargatzen bada.
+- `kodea`: barneko identifikatzaile egonkor eta irakurgarria, kodeak eta hasierako datuek erabiltzen dutena (adib. `ES21` lurraldea, `eurostat` iturria, `bpg` adierazlea); `izena` pertsonentzat da. Bakarra da (UQ) `Kontzeptua`, `Adierazlea`, `Iturria` eta `Lurraldea` entitateetan. Lurraldeen kodeak NUTS kodeak dira, eta iturri bakoitzaren egokitzaileak bere formatura itzultzen ditu.
+- `Adierazlea.dataset_kodea`: datu-multzoaren kodea iturrian (adib. Eurostaten `prc_hicp_midx`).
+- `Adierazlea.iragazkiak` (JSON): datu-multzoa serie bakar batera mugatzen duten dimentsioak (adina, sexua, unitatea…), iturriaren kodeekin. Egokitzaileak bakarrik irakurtzen ditu.
+- `Adierazlea.mota`: adierazle-mota (`maila`, `indizea` edo `tasa`); zein eraldaketa onartzen dituen erabakitzen du (ikus [Arauak](#arauak)).
+- `Adierazlea.kalkulua`: nulua, adierazlea iturritik deskargatzen bada; bestela, kalkulatzen duen kode-funtzioaren izena (adib. `bpg_biztanleko`, `urteko_batez_bestekoa`). Kalkulatu bat deskargatutako adierazleetatik bakarrik ateratzen da, inoiz ez beste kalkulatu batetik.
 - `Balioa`: (`adierazlea_id`, `lurraldea_id`, `aldia`) bakarra (UQ).
-- `kodea` bakarra da (UQ) `Kontzeptua`, `Adierazlea`, `Iturria` eta `Lurraldea` entitateetan.
 - `Inportazioa.modua`: inkrementala / osoa.
+- `Erabiltzailea` eta `Token`: Django-ren erabiltzaileak (`auth_user`) eta DRF-ren tokenak dira, ez guk sortutako taulak (ikus [arkitektura](arkitektura.md#diseinu-ereduak-justifikatutakoak-bakarrik)). `username` ikaslearen emaila da; `password` hash gisa gordetzen da; `is_staff` = administratzailea (app1), gainerakoak ikasleak; `is_active = false` duen erabiltzaileak ezin du saioa hasi ezta APIa erabili ere. Administratzailea superuser kontua da. Inplementazioan, tokenaren FKa `user_id` da (DRF-k ezartzen du).
+- `Token`: lehen saio-hasieran sortzen da eta hurrengoetan berrerabiltzen da; ez da iraungitzen. Saioa amaitzean bezeroak bakarrik ezabatzen du. Administratzaileak pasahitza aldatzean edo ikaslea desaktibatzean, zerbitzarian ere baliogabetzen da.
 
 <details>
 <summary>Mermaid iturria</summary>
@@ -95,11 +100,13 @@ erDiagram
     Erabiltzailea {
         int id PK
         string username
+        string password
         bool is_staff
+        bool is_active
     }
     Token {
         string key PK
-        int user_id FK
+        int erabiltzailea_id FK
         datetime created
     }
 ```
@@ -120,10 +127,9 @@ Hamar entitate daude: lau datuetarako, bat kalkulatuen jatorrietarako, bat iturr
 | `AdierazleJatorria` | Adierazle kalkulatu bakoitza bere jatorrizko adierazleekin lotzen du. | `id`, `kalkulatua_id` (FK), `jatorria_id` (FK) |
 | `Inportazioa` | Inportazioen historia. | `id`, `data`, `iturria_id` (FK), `modua` (inkrementala / osoa), `egoera`, `errenkada_kopurua` |
 | `TxatKontsulta` | Txataren erregistroa; SQLa Kontrol-panelean bakarrik ikusten da, azken kontsultak `data`-ren arabera ordenatuta. | `id`, `erabiltzailea_id` (FK), `galdera`, `sql_kodea`, `emaitza`, `erantzun_denbora`, `data` |
-| `Erabiltzailea` eta `Token` | Django-ren erabiltzaileak eta DRF-ren tokenak. Rola: `is_staff` = administratzailea (app1); gainerakoak ikasleak (app2 eta mugikorra). | `id`, `username`, `is_staff` · `key`, `user_id` (FK), `created` |
+| `Erabiltzailea` eta `Token` | Django-ren erabiltzaileak eta DRF-ren tokenak (ikus Oharrak). Rola: `is_staff` = administratzailea (app1); gainerakoak ikasleak (app2 eta mugikorra). | `id`, `username`, `password`, `is_staff`, `is_active` · `key`, `erabiltzailea_id` (FK), `created` |
 
 - `adina` eta `sexua` DatuGune-ren etiketak dira, iturri guztientzat berdinak (lehenetsia: Guztira). Iturri bakoitzaren kodeak `iragazkiak` JSONean daude, eta egokitzaileak bakarrik irakurtzen ditu.
-- `kalkulua` nulua da adierazlea deskargatzen bada. Bestela, funtzioaren izena da (adib. `bpg_biztanleko`, `urteko_batez_bestekoa`).
 - `aldia` testua da: `2026` (urtekoa), `2026-Q4` (hiruhilekoa) edo `2026-11` (hilekoa). Ez dago data-zutaberik.
 
 ## Erlazioak
