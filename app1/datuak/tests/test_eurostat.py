@@ -12,7 +12,7 @@ import requests
 from django.test import SimpleTestCase
 
 from datuak.iturriak.eurostat import EurostatIturria
-from datuak.iturriak.oinarria import BalioLerroa, DatuIturria, IturriErrorea
+from datuak.iturriak.datu_iturria import BalioLerroa, DatuIturria, IturriErrorea
 from datuak.models import Adierazlea
 
 ERANTZUNA = (Path(__file__).parent / "json" / "eurostat_biztanleria.json").read_text(encoding="utf-8")

@@ -2,6 +2,7 @@
 from django.core.management import call_command
 from django.test import TestCase
 
+from datuak.iturriak.ine import NUTS_KODEAK
 from datuak.models import Adierazlea, Iturria, Kontzeptua, Lurraldea
 
 
@@ -18,13 +19,17 @@ class HasierakoKatalogoaTest(TestCase):
         kopuruak = {maila: Lurraldea.objects.filter(maila=maila).count() for maila in Lurraldea.Maila.values}
         self.assertEqual(kopuruak, {"eb": 1, "herrialdea": 27, "erkidegoa": 17})
 
-    def test_eurostateko_sei_adierazleek_dataseta_eta_iragazkiak_dituzte(self):
-        adierazleak = Adierazlea.objects.filter(iturria__kodea="eurostat")
-        self.assertEqual(adierazleak.count(), 6)
-        for adierazlea in adierazleak:
+    def test_adierazle_guztiek_dataseta_eta_iragazkiak_dituzte(self):
+        kopuruak = {kodea: Adierazlea.objects.filter(iturria__kodea=kodea).count() for kodea in ("eurostat", "ine")}
+        self.assertEqual(kopuruak, {"eurostat": 6, "ine": 2})
+        for adierazlea in Adierazlea.objects.all():
             with self.subTest(adierazlea=adierazlea):
                 self.assertTrue(adierazlea.dataset_kodea)
                 self.assertTrue(adierazlea.iragazkiak)
+
+    def test_ineren_erkidego_kodeak_katalogoko_erkidegoak_dira(self):
+        erkidegoak = Lurraldea.objects.filter(maila=Lurraldea.Maila.ERKIDEGOA).values_list("kodea", flat=True)
+        self.assertCountEqual(NUTS_KODEAK.values(), erkidegoak)
 
     def test_berriro_kargatzeak_ez_du_ezer_bikoizten(self):
         call_command("loaddata", "hasierako_katalogoa", verbosity=0)

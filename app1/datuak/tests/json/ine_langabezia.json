@@ -1,0 +1,284 @@
+[
+  {
+    "COD": "EPA423474",
+    "Nombre": "Total Nacional. Tasa de paro de la población. Ambos sexos. Total. ",
+    "T3_Unidad": "Tasas",
+    "T3_Escala": " ",
+    "Notas": [
+      {
+        "texto": "https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736176918&menu=ultiDatos&idp=1254735976595#~#https://www.ine.es/consul/serie.do?s=EPA815&nult=100&TB_iframe=true&position=center&width=700&height=500&L=0&nocab=1",
+        "Fk_TipoNota": 6,
+        "textoTipo": null
+      }
+    ],
+    "MetaData": [
+      {
+        "Id": 16473,
+        "T3_Variable": "Total Nacional",
+        "Nombre": "Total Nacional",
+        "Codigo": "00"
+      },
+      {
+        "Id": 283910,
+        "T3_Variable": "Tipo de dato",
+        "Nombre": "Tasa de paro de la población",
+        "Codigo": ""
+      },
+      {
+        "Id": 454,
+        "T3_Variable": "Sexo",
+        "Nombre": "Ambos sexos",
+        "Codigo": ""
+      },
+      {
+        "Id": 10559,
+        "T3_Variable": "Semiintervalos de edad",
+        "Nombre": "Total",
+        "Codigo": "Y-GE16"
+      }
+    ],
+    "Data": [
+      {
+        "Fecha": "2026-07-01T00:00:00.000+02:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T3",
+        "Anyo": 2026,
+        "Valor": 10.18
+      },
+      {
+        "Fecha": "2026-04-01T00:00:00.000+02:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T2",
+        "Anyo": 2026,
+        "Valor": 9.87
+      },
+      {
+        "Fecha": "2026-01-01T00:00:00.000+01:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T1",
+        "Anyo": 2026,
+        "Valor": 10.83
+      }
+    ]
+  },
+  {
+    "COD": "EPA452883",
+    "Nombre": "Tasa de paro de la población. País Vasco. Ambos sexos. Total. ",
+    "T3_Unidad": "Tasas",
+    "T3_Escala": " ",
+    "MetaData": [
+      {
+        "Id": 283910,
+        "T3_Variable": "Tipo de dato",
+        "Nombre": "Tasa de paro de la población",
+        "Codigo": ""
+      },
+      {
+        "Id": 9012,
+        "T3_Variable": "Comunidades y Ciudades Autónomas",
+        "Nombre": "País Vasco",
+        "Codigo": "16"
+      },
+      {
+        "Id": 454,
+        "T3_Variable": "Sexo",
+        "Nombre": "Ambos sexos",
+        "Codigo": ""
+      },
+      {
+        "Id": 10559,
+        "T3_Variable": "Semiintervalos de edad",
+        "Nombre": "Total",
+        "Codigo": "Y-GE16"
+      }
+    ],
+    "Data": [
+      {
+        "Fecha": "2026-07-01T00:00:00.000+02:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T3",
+        "Anyo": 2026,
+        "Valor": 7.17
+      },
+      {
+        "Fecha": "2026-04-01T00:00:00.000+02:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T2",
+        "Anyo": 2026,
+        "Valor": 7.11
+      },
+      {
+        "Fecha": "2026-01-01T00:00:00.000+01:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T1",
+        "Anyo": 2026,
+        "Valor": 8.23
+      }
+    ]
+  },
+  {
+    "COD": "EPA452885",
+    "Nombre": "Tasa de paro de la población. Ceuta. Ambos sexos. Total. ",
+    "T3_Unidad": "Tasas",
+    "T3_Escala": " ",
+    "MetaData": [
+      {
+        "Id": 283910,
+        "T3_Variable": "Tipo de dato",
+        "Nombre": "Tasa de paro de la población",
+        "Codigo": ""
+      },
+      {
+        "Id": 9015,
+        "T3_Variable": "Comunidades y Ciudades Autónomas",
+        "Nombre": "Ceuta",
+        "Codigo": "18"
+      },
+      {
+        "Id": 454,
+        "T3_Variable": "Sexo",
+        "Nombre": "Ambos sexos",
+        "Codigo": ""
+      },
+      {
+        "Id": 10559,
+        "T3_Variable": "Semiintervalos de edad",
+        "Nombre": "Total",
+        "Codigo": "Y-GE16"
+      }
+    ],
+    "Data": [
+      {
+        "Fecha": "2026-07-01T00:00:00.000+02:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T3",
+        "Anyo": 2026,
+        "Valor": 18.5
+      },
+      {
+        "Fecha": "2026-04-01T00:00:00.000+02:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T2",
+        "Anyo": 2026,
+        "Valor": 22.41
+      },
+      {
+        "Fecha": "2026-01-01T00:00:00.000+01:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T1",
+        "Anyo": 2026,
+        "Valor": 26.1
+      }
+    ]
+  },
+  {
+    "COD": "EPA452902",
+    "Nombre": "Tasa de paro de la población. País Vasco. Hombres. Total. ",
+    "T3_Unidad": "Tasas",
+    "T3_Escala": " ",
+    "MetaData": [
+      {
+        "Id": 283910,
+        "T3_Variable": "Tipo de dato",
+        "Nombre": "Tasa de paro de la población",
+        "Codigo": ""
+      },
+      {
+        "Id": 9012,
+        "T3_Variable": "Comunidades y Ciudades Autónomas",
+        "Nombre": "País Vasco",
+        "Codigo": "16"
+      },
+      {
+        "Id": 452,
+        "T3_Variable": "Sexo",
+        "Nombre": "Hombres",
+        "Codigo": "1"
+      },
+      {
+        "Id": 10559,
+        "T3_Variable": "Semiintervalos de edad",
+        "Nombre": "Total",
+        "Codigo": "Y-GE16"
+      }
+    ],
+    "Data": [
+      {
+        "Fecha": "2026-07-01T00:00:00.000+02:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T3",
+        "Anyo": 2026,
+        "Valor": 6.28
+      },
+      {
+        "Fecha": "2026-04-01T00:00:00.000+02:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T2",
+        "Anyo": 2026,
+        "Valor": 7.9
+      },
+      {
+        "Fecha": "2026-01-01T00:00:00.000+01:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T1",
+        "Anyo": 2026,
+        "Valor": 7.17
+      }
+    ]
+  },
+  {
+    "COD": "EPA452925",
+    "Nombre": "Tasa de paro de la población. Total Nacional. De 16 a 64 años. Ambos sexos. ",
+    "T3_Unidad": "Tasas",
+    "T3_Escala": " ",
+    "MetaData": [
+      {
+        "Id": 283910,
+        "T3_Variable": "Tipo de dato",
+        "Nombre": "Tasa de paro de la población",
+        "Codigo": ""
+      },
+      {
+        "Id": 16473,
+        "T3_Variable": "Total Nacional",
+        "Nombre": "Total Nacional",
+        "Codigo": "00"
+      },
+      {
+        "Id": 283906,
+        "T3_Variable": "Grupos de edad",
+        "Nombre": "De 16 a 64 años",
+        "Codigo": "Y16T64"
+      },
+      {
+        "Id": 454,
+        "T3_Variable": "Sexo",
+        "Nombre": "Ambos sexos",
+        "Codigo": ""
+      }
+    ],
+    "Data": [
+      {
+        "Fecha": "2026-07-01T00:00:00.000+02:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T3",
+        "Anyo": 2026,
+        "Valor": 10.25
+      },
+      {
+        "Fecha": "2026-04-01T00:00:00.000+02:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T2",
+        "Anyo": 2026,
+        "Valor": 9.95
+      },
+      {
+        "Fecha": "2026-01-01T00:00:00.000+01:00",
+        "T3_TipoDato": "Definitivo",
+        "T3_Periodo": "T1",
+        "Anyo": 2026,
+        "Valor": 10.93
+      }
+    ]
+  }
+]

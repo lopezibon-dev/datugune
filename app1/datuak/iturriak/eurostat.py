@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import requests
 
-from .oinarria import BalioLerroa, DatuIturria, IturriErrorea
+from .datu_iturria import BalioLerroa, DatuIturria, IturriErrorea
 
 OINARRIZKO_URLA = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
 ITXAROTE_DENBORA = 60  # segundo
