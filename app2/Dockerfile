@@ -2,7 +2,8 @@
 FROM node:24-alpine AS eraikitzea
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# Paketeen instalazio-scriptik exekutatu gabe
+RUN npm ci --ignore-scripts
 # Behar diren fitxategiak bakarrik (ez "COPY . .")
 COPY index.html vite.config.js ./
 COPY src/ src/

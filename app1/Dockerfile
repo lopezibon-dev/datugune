@@ -13,7 +13,8 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt \
+# Pakete konpilatuak bakarrik (instalazio-scriptik gabe); mod_wsgi eta mysqlclient iturburutik konpilatu behar dira
+RUN pip install --no-cache-dir --only-binary :all: --no-binary mod_wsgi,mysqlclient -r requirements.txt \
     && mod_wsgi-express module-config > /etc/apache2/mods-available/wsgi.load \
     && a2enmod wsgi
 
