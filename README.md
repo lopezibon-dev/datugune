@@ -53,6 +53,31 @@ docker compose exec app1 python manage.py createsuperuser
 
 Gelditzeko: `docker compose down` (datuak `db_datuak` bolumenean gordetzen dira).
 
+## Testak
+
+Djangok datu-base huts bat sortzen du testetarako (`test_datugune`) eta amaitzean ezabatzen du. Horretarako, MySQLko erabiltzaileak baimen bat behar du. **Behin bakarrik** eman behar da ekipo bakoitzean:
+
+1. Abiarazi MySQL eta sartu root gisa (pasahitza: `.env` fitxategiko `MYSQL_ROOT_PASSWORD`):
+
+   ```bash
+   docker compose up -d --wait db
+   docker compose exec db mysql -u root -p
+   ```
+
+2. Eman baimena (`.env` fitxategian beste izen batzuk badaude, aldatu hemen ere):
+
+   ```sql
+   GRANT ALL PRIVILEGES ON `test\_datugune`.* TO 'datugune'@'%';
+   ```
+
+Testak exekutatzeko (PowerShell edo bash; `cmd` erabiliz gero, `%cd%` jarri `${PWD}`-ren ordez):
+
+```bash
+docker compose run --rm -u root -v "${PWD}/app1:/app" app1 sh -c "pip install -q -r requirements-dev.txt && python manage.py test"
+```
+
+GitHub-en, testak automatikoki exekutatzen dira `develop` eta `main` adarretara egindako push bakoitzean eta PR bakoitzean (`tests.yml`). SonarCloud-en analisia `main` adarrean eta `main`-erako PRetan egiten da (`sonar.yml`).
+
 ## Datu-iturriak
 
 - [Eurostat](https://ec.europa.eu/eurostat)
