@@ -1,0 +1,3 @@
+# Garapenerako eta testetarako bakarrik (ez dago Docker irudian)
+-r requirements.txt
+factory_boy>=3.3,<4
