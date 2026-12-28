@@ -62,6 +62,8 @@ Dos aplicaciones en **Docker Compose**:
 
 **Transformaciones en la API:** cuando se pide una transformación, la API usa los periodos anteriores al rango que necesite (p. ej. para la variación interanual); app2 solo pide el rango que muestra.
 
+**Carpetas de app1:** una sola app de Django (`datuak`), con la estructura de [docs/arkitektura.md](docs/arkitektura.md); cada carpeta se crea cuando hace falta.
+
 ### Patrones (los justificados, ninguno más)
 
 - **MVC/MVT** de Django.
@@ -88,7 +90,7 @@ Dos aplicaciones en **Docker Compose**:
 
 - **Calculados:** **BPG por habitante** = BPG / población, y **tasa de paro EPA anual** = media de los cuatro trimestres, solo con años completos. Se calculan y guardan en app1 al final de cada importación, y se etiquetan como «kalkulatua».
 - **Regiones:** solo las de España. Las NUTS2 de Eurostat coinciden con las CCAA.
-- **Periodo:** carga inicial de 20 años. Los códigos exactos de los datasets se confirman al implementar.
+- **Periodo:** carga inicial de 20 años. Los códigos de los datasets y sus filtros están en el catálogo inicial (fixture `hasierako_katalogoa`), que se carga con `loaddata`; después se editan en el admin.
 - **Inflación:** del IPC y del IPCA se guarda **solo el índice**. Las tasas (mensual, anual y acumulada) se calculan en app1 al consultar. Acumulada = índice final / índice inicial − 1.
 - **Filtros (MVP):** apuntan a los totales, sin desglose por edad ni sexo, salvo que el propio indicador lo defina (p. ej. paro juvenil).
 
@@ -155,7 +157,7 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
 
 ## 6. Tecnologías
 
-- **Backend:** Python, Django y Django REST Framework (TokenAuthentication, `permission_classes`, throttling).
+- **Backend:** Python, Django y Django REST Framework (TokenAuthentication, `permission_classes`, throttling). `requests` para las APIs externas.
 - **RAG:** LlamaIndex, Groq y SQLAlchemy.
 - **Frontend:**
   - React (web, responsive), React-Bootstrap, `fetch` y promesas.
