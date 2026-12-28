@@ -51,6 +51,14 @@ Administratzailea sortzeko:
 docker compose exec app1 python manage.py createsuperuser
 ```
 
+Hasierako katalogoa kargatzeko (iturriak, kontzeptuak, lurraldeak eta adierazleak; baliorik gabe):
+
+```bash
+docker compose exec app1 python manage.py loaddata hasierako_katalogoa
+```
+
+Berriro kargatzen bada, administrazio-panelean errenkada horietan egindako aldaketak gainidazten dira.
+
 Gelditzeko: `docker compose down` (datuak `db_datuak` bolumenean gordetzen dira).
 
 ## Testak

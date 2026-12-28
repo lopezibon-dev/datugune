@@ -9,7 +9,7 @@ Ereduaren erdigunea `Balioa` da: adierazle, lurralde eta aldi bakoitzeko balio b
 Oharrak:
 
 - `kodea`: barneko identifikatzaile egonkor eta irakurgarria, kodeak eta hasierako datuek erabiltzen dutena (adib. `ES21` lurraldea, `eurostat` iturria, `bpg` adierazlea); `izena` pertsonentzat da. Bakarra da (UQ) `Kontzeptua`, `Adierazlea`, `Iturria` eta `Lurraldea` entitateetan. Lurraldeen kodeak NUTS kodeak dira, eta iturri bakoitzaren egokitzaileak bere formatura itzultzen ditu.
-- `Adierazlea.dataset_kodea`: datu-multzoaren kodea iturrian (adib. Eurostaten `prc_hicp_midx`).
+- `Adierazlea.dataset_kodea`: datu-multzoaren kodea iturrian (adib. Eurostaten `prc_hicp_minr`).
 - `Adierazlea.iragazkiak` (JSON): datu-multzoa serie bakar batera mugatzen duten dimentsioak (adina, sexua, unitatea…), iturriaren kodeekin. Egokitzaileak bakarrik irakurtzen ditu.
 - `Adierazlea.mota`: adierazle-mota (`maila`, `indizea` edo `tasa`); zein eraldaketa onartzen dituen erabakitzen du (ikus [Arauak](#arauak)).
 - `Adierazlea.kalkulua`: nulua, adierazlea iturritik deskargatzen bada; bestela, kalkulatzen duen kode-funtzioaren izena (adib. `bpg_biztanleko`, `urteko_batez_bestekoa`). Kalkulatu bat deskargatutako adierazleetatik bakarrik ateratzen da, inoiz ez beste kalkulatu batetik.
