@@ -5,7 +5,7 @@ Aplikazioak bete behar dituen arauak, gaika. Erabilera-kasuek ([erabilera-kasuak
 | ID | Gaia | Araua |
 | --- | --- | --- |
 | NA-01 | Sarbidea | Administratzaileak bakarrik ematen die alta ikasleei, app1en. Ez dago erregistrorik app2n ezta mugikorrean ere. Pasahitzak administratzaileak bakarrik aldatzen ditu; ikasleak ezin du bere pasahitza aldatu ezta berreskuratu ere. Ikaslearen erabiltzaile-izena bere emaila da. |
-| NA-02 | Sarbidea | Ikasleak ez dira ezabatzen: desaktibatu egiten dira (`is_active`). Ikasle inaktibo batek ezin du saioa hasi ezta APIa erabili ere. Administratzaileak pasahitza aldatzean, ikaslearen tokena ezabatzen da, eta berriro saioa hasi behar du. |
+| NA-02 | Sarbidea | Ikasleak desaktibatu egiten dira (`is_active`); ezabatzea salbuespena da, eta haien txat-kontsultak ere ezabatzen ditu. Ikasle inaktibo batek ezin du saioa hasi ezta APIa erabili ere. Administratzaileak pasahitza aldatzean, ikaslearen tokena ezabatzen da, eta berriro saioa hasi behar du. |
 | NA-03 | Sarbidea | Rola: `is_staff` = administratzailea (app1); gainerakoak, ikasleak (app2 eta mugikorra). Administratzailea superuser kontua da. Weba eta mugikorra saioa hasita bakarrik erabil daitezke. |
 | NA-04 | Datuak | Lurraldeak: EB27ko herrialdeak, Espainia eta autonomia-erkidegoak (NUTS2 eta autonomia-erkidegoak bat datoz). |
 | NA-05 | Datuak | Iragazkiek guztizkoak hartzen dituzte, adinaren eta sexuaren banakapenik gabe, adierazleak berak definitzen ez badu (adibidez, gazteen langabezia). |

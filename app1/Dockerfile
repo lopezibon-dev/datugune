@@ -27,6 +27,7 @@ RUN a2dissite 000-default && a2ensite app1 \
 # Kodea fitxategiz fitxategi kopiatzen da (ez "COPY . .": sekreturik ez irudian)
 COPY manage.py sarrera.sh ./
 COPY konfigurazioa/ konfigurazioa/
+COPY datuak/ datuak/
 
 # Fitxategi estatikoak eraikitzean bildu (gako hau ez da exekuzioan erabiltzen)
 RUN chmod +x sarrera.sh \

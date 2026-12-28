@@ -14,9 +14,10 @@ Oharrak:
 - `Adierazlea.mota`: adierazle-mota (`maila`, `indizea` edo `tasa`); zein eraldaketa onartzen dituen erabakitzen du (ikus [Arauak](#arauak)).
 - `Adierazlea.kalkulua`: nulua, adierazlea iturritik deskargatzen bada; bestela, kalkulatzen duen kode-funtzioaren izena (adib. `bpg_biztanleko`, `urteko_batez_bestekoa`). Kalkulatu bat deskargatutako adierazleetatik bakarrik ateratzen da, inoiz ez beste kalkulatu batetik.
 - `Balioa`: (`adierazlea_id`, `lurraldea_id`, `aldia`) bakarra (UQ).
+- `AdierazleJatorria`: (`kalkulatua_id`, `jatorria_id`) bakarra (UQ).
 - `Inportazioa.modua`: inkrementala / osoa.
-- `Erabiltzailea` eta `Token`: Django-ren erabiltzaileak (`auth_user`) eta DRF-ren tokenak dira, ez guk sortutako taulak (ikus [arkitektura](arkitektura.md#diseinu-ereduak-justifikatutakoak-bakarrik)). `username` ikaslearen emaila da; `password` hash gisa gordetzen da; `is_staff` = administratzailea (app1), gainerakoak ikasleak; `is_active = false` duen erabiltzaileak ezin du saioa hasi ezta APIa erabili ere. Administratzailea superuser kontua da. Inplementazioan, tokenaren FKa `user_id` da (DRF-k ezartzen du).
-- `Token`: lehen saio-hasieran sortzen da eta hurrengoetan berrerabiltzen da; ez da iraungitzen. Saioa amaitzean bezeroak bakarrik ezabatzen du. Administratzaileak pasahitza aldatzean edo ikaslea desaktibatzean, zerbitzarian ere baliogabetzen da.
+- `Erabiltzailea` eta `Token`: Django-ren erabiltzaileak (`auth_user`) eta DRF-ren tokenak dira, ez guk sortutako taulak. `username` ikaslearen emaila da; `password` hash gisa gordetzen da; `is_staff` = administratzailea (app1), gainerakoak ikasleak; `is_active = false` duen erabiltzaileak ezin du saioa hasi ezta APIa erabili ere. Administratzailea superuser kontua da. Inplementazioan, tokenaren FKa `user_id` da (DRF-k ezartzen du).
+- `Token`: lehen saio-hasieran sortzen da eta hurrengoetan berrerabiltzen da; ez da iraungitzen. Saioa amaitzean bezeroak bakarrik ezabatzen du. Administratzaileak pasahitza aldatzean, zerbitzarian ere baliogabetzen da.
 
 <details>
 <summary>Mermaid iturria</summary>
