@@ -36,7 +36,7 @@ Reglas de negocio (NA-01…NA-14): [docs/negozio-arauak.md](docs/negozio-arauak.
 
 **Administrador (app1):**
 - Gestionar usuarios (estudiantes), el catálogo de indicadores y las zonas. Solo el administrador da de alta a los estudiantes. Los estudiantes se desactivan con `is_active` (Django y DRF rechazan el acceso de un usuario inactivo); borrarlos es algo excepcional y borra también sus consultas del chat. El administrador cambia las contraseñas; el estudiante no puede cambiarla ni recuperarla.
-- **Panel de control** propio: estado de la última importación, botón «Eguneratu orain» y últimas consultas del chat, con el SQL generado.
+- **Panel de control** propio: estado de la última importación, botones de actualización incremental («Eguneratu orain», desactivado si `Balioa` está vacía) y de carga completa («Kargatu datu guztiak», con confirmación y un texto que explica que añade y actualiza, pero no borra) y últimas consultas del chat, con el SQL generado.
 - **Chat de prueba** en el Panel de control: el administrador hace preguntas al chatbot y ve, además de la respuesta, el SQL generado, el resultado y el tiempo de respuesta. Usa el mismo servicio RAG que la API, sin pasar por app2, y se registra en `TxatKontsulta`.
 - Historial de importaciones.
 
@@ -47,7 +47,7 @@ Dos aplicaciones en **Docker Compose**:
 - **app1 — Django** (monolítica, MVC/MVT): modelos, capa de servicios, admin de Django, Panel de control propio, REST API (DRF), importación de datos y RAG. Servida con **Apache + mod_wsgi**.
 - **app2 — React** (web, responsive): frontend de los estudiantes. **No accede a la base de datos**: solo usa la REST API de app1. Servida por **Apache**, que entrega la versión compilada de React y pasa `/api/` a app1 con `mod_proxy`.
 - **MySQL**.
-- **Tarea programada** (cron, mensual) que ejecuta el comando `eguneratu_datuak` en modo incremental.
+- **Tarea programada** (cron del servidor, mensual) que ejecuta el comando `eguneratu_datuak` en modo incremental dentro de app1. En desarrollo no se programa.
 - **Servicios externos:** Eurostat API (JSON-stat, sin clave), INE API (JSON, sin clave) y Groq (LLM).
 
 **Seguridad de la separación:** el estudiante solo llega a app2 y, a través de ella, a `/api/`. El admin y el Panel de control de app1 **no se publican hacia fuera**: se restringen en la configuración de Apache (solo desde el servidor). Desde fuera solo existen los endpoints de la API, protegidos con token y rol.
@@ -88,7 +88,7 @@ Dos aplicaciones en **Docker Compose**:
 | Inflación IPC (KPI) | INE | España y regiones (CCAA) | mensual |
 | Tasa de paro EPA (BJA) | INE | España y regiones (CCAA) | trimestral |
 
-- **Calculados:** **BPG por habitante** = BPG / población, y **tasa de paro EPA anual** = media de los cuatro trimestres, solo con años completos. Se calculan y guardan en app1 al final de cada importación, y se etiquetan como «kalkulatua».
+- **Calculados:** **BPG por habitante** = BPG / población, y **tasa de paro EPA anual** = media de los cuatro trimestres, solo con años completos. Se calculan y guardan en app1 al final de la transacción de su fuente, a partir de `Balioa`, y se etiquetan como «kalkulatua».
 - **Regiones:** solo las de España. Las NUTS2 de Eurostat coinciden con las CCAA.
 - **Periodo:** carga inicial de 20 años. Los códigos de los datasets y sus filtros están en el catálogo inicial (fixture `hasierako_katalogoa`), que se carga con `loaddata`; después se editan en el admin.
 - **Inflación:** del IPC y del IPCA se guarda **solo el índice**. Las tasas (mensual, anual y acumulada) se calculan en app1 al consultar. Acumulada = índice final / índice inicial − 1.
@@ -115,8 +115,8 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
 
 - Se descargan los datos **filtrados por zona y periodo**, nunca datasets enteros.
 - Comando `eguneratu_datuak`, en dos modos:
-  - **Incremental** (cron mensual o botón «Eguneratu orain»): vuelve a descargar los últimos 2-3 años.
-  - **Carga inicial o recarga completa** (manual, ocasional): 20 años.
+  - **Incremental** (cron mensual o botón «Eguneratu orain»): vuelve a descargar el año actual y los tres anteriores, solo de los indicadores que ya tienen valores. Los que no tienen se saltan con un aviso, así que los primeros valores de un indicador llegan siempre por una carga completa.
+  - **Carga completa** (manual, desde el Panel de control o con `--osoa`): 20 años. Añade y actualiza, no borra. Necesaria tras la instalación, al añadir un indicador o una zona y al cambiar el dataset o los filtros de un indicador.
 - **Cada importación va en una transacción por fuente (si una falla, las demás se guardan) y es idempotente**: restricción única (indicador + zona + periodo) y upsert (`INSERT … ON DUPLICATE KEY UPDATE` en MySQL). **Nunca se vacía `Balioa`**.
 - Cada importación se registra en `Inportazioa`.
 - **Tarea con más riesgo:** el adaptador de Eurostat (aplanar JSON-stat).
