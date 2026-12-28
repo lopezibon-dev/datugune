@@ -1,0 +1,64 @@
+# app1-en testak: develop eta main-era egindako push bakoitzean, eta PR bakoitzean
+name: Testak
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testak:
+    name: app1-en testak
+    runs-on: ubuntu-latest
+
+    # Testetarako MySQL: hutsik sortzen da eta amaitzean desagertzen da (sekreturik gabe)
+    services:
+      db:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: datugune
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      MYSQL_DATABASE: datugune
+      MYSQL_USER: root
+      DB_HOST: 127.0.0.1
+      DJANGO_SECRET_KEY: testetarako-bakarrik
+
+    defaults:
+      run:
+        working-directory: app1
+
+    steps:
+      - name: Kodea deskargatu
+        uses: actions/checkout@v7
+
+      - name: Python prestatu
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # mod_wsgi eta mysqlclient konpilatzeko behar direnak
+      - name: Sistemaren liburutegiak instalatu
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends apache2-dev default-libmysqlclient-dev pkg-config
+
+      - name: Mendekotasunak instalatu
+        run: pip install -r requirements-dev.txt
+
+      - name: Falta diren migrazioak egiaztatu
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Testak exekutatu
+        run: python manage.py test

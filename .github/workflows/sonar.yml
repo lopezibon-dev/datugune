@@ -1,0 +1,75 @@
+# SonarCloud-en analisia, estaldura eta Quality Gate: mugarrietan bakarrik (main)
+name: SonarCloud
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Eskuz: main adarrean bakarrik (Free planak ez ditu beste adarrak analizatzen)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sonar:
+    name: SonarCloud analisia
+    runs-on: ubuntu-latest
+
+    # Testetarako MySQL: hutsik sortzen da eta amaitzean desagertzen da (sekreturik gabe)
+    services:
+      db:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: datugune
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      MYSQL_DATABASE: datugune
+      MYSQL_USER: root
+      DB_HOST: 127.0.0.1
+      DJANGO_SECRET_KEY: testetarako-bakarrik
+
+    defaults:
+      run:
+        working-directory: app1
+
+    steps:
+      - name: Kodea deskargatu
+        uses: actions/checkout@v7
+        with:
+          # Historia osoa: SonarCloud-ek kode berria zein den jakiteko
+          fetch-depth: 0
+
+      - name: Python prestatu
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # mod_wsgi eta mysqlclient konpilatzeko behar direnak
+      - name: Sistemaren liburutegiak instalatu
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends apache2-dev default-libmysqlclient-dev pkg-config
+
+      - name: Mendekotasunak instalatu
+        run: pip install -r requirements-dev.txt
+
+      - name: Testak exekutatu eta estaldura neurtu
+        run: |
+          coverage run --source=. manage.py test
+          coverage xml
+
+      # Gate-ak huts egiten badu, urrats honek ere huts egiten du (sonar.qualitygate.wait)
+      - name: SonarCloud-en analisia
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
