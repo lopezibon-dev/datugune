@@ -8,7 +8,7 @@ DatuGunek bi aplikazio ditu, Docker Compose bidez: **app1** (Django: ereduak, ze
 
 ![Arkitektura: garapena](irudiak/arkitektura-DatuGune-v2-garapena.png)
 
-Garapenean dena Docker Compose bidez exekutatzen da: app1, app2 eta MySQL edukiontzi bereizietan, eta hileko programatutako zeregina (`eguneratu_datuak`). app1ek Eurostat eta INE APIetatik deskargatzen ditu datuak eta Groq erabiltzen du txatbotarentzat (garapenean, LLMaren simulazio-moduan).
+Garapenean dena Docker Compose bidez exekutatzen da: app1, app2 eta MySQL edukiontzi bereizietan. Hileko programatutako zeregina zerbitzariaren cron-ean instalatzen da, eta `eguneratu_datuak` exekutatzen du app1 edukiontzian. Garapenean ez da programatzen: komandoa eskuz exekutatzen da. app1ek Eurostat eta INE APIetatik deskargatzen ditu datuak eta Groq erabiltzen du txatbotarentzat (garapenean, LLMaren simulazio-moduan).
 
 ### Ekoizpena
 

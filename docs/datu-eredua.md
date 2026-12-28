@@ -156,7 +156,7 @@ Erlazio guztiak 1:N dira, erabiltzailea eta tokena izan ezik (1:1).
 Ereduak arau hauek betetzen ditu; batzuk datu-basean daude (UQ, FK) eta beste batzuk zerbitzu-geruzan.
 
 1. **Balio bakarra:** `Balioa`-n (adierazlea, lurraldea, aldia) bakarra da. Inportazioa idenpotentea da: update/insert bidez (`INSERT … ON DUPLICATE KEY UPDATE`), eta `Balioa` ez da inoiz husten.
-2. **Bi faseko inportazioa:** lehenik iturrietatik deskargatzen da; gero, kalkulatuak kalkulatu eta gordetzen dira. Transakzio bat iturri bakoitzeko: iturri batek huts egiten badu, besteenak gordetzen dira.
+2. **Bi faseko inportazioa:** lehenik iturrietatik deskargatzen da; gero, kalkulatuak kalkulatu eta gordetzen dira. Transakzio bat iturri bakoitzeko: iturri batek huts egiten badu, besteenak gordetzen dira. Kalkulatuak beren iturriaren transakzioaren amaieran gordetzen dira.
 3. **Kalkulatuen jatorria:** kalkulatu bat adierazle deskargatuetatik bakarrik kalkulatzen da, inoiz ez beste kalkulatu batetik. `AdierazleJatorria` `kalkulua` nulua ez duten adierazleentzat bakarrik erabiltzen da.
 4. **Kalkulatuak (MVP):** BPG biztanleko = BPG / biztanleria. BJA urtekoa = lau hiruhilekoen batez bestekoa, urte osoekin bakarrik.
 5. **Konparazioa:** grafiko batean edozein adierazle eta lurralde konbina daiteke; baldintza bakarra maiztasun bera izatea da. Adierazle bakoitzak bere lurralde-hautaketa du. Interfazearen araua da, ez datu-basearena.

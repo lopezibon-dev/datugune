@@ -59,7 +59,34 @@ docker compose exec app1 python manage.py loaddata hasierako_katalogoa
 
 Berriro kargatzen bada, administrazio-panelean errenkada horietan egindako aldaketak gainidazten dira.
 
+Katalogoa kargatu ondoren, lehen karga osoa egin behar da (20 urte), balioak izateko:
+
+```bash
+docker compose exec app1 python manage.py eguneratu_datuak --osoa
+```
+
 Gelditzeko: `docker compose down` (datuak `db_datuak` bolumenean gordetzen dira).
+
+## Datuak eguneratu
+
+| Komandoa | Zer egiten du | Noiz |
+| --- | --- | --- |
+| `eguneratu_datuak` | Inkrementala: uneko urtea eta aurreko hirurak, baliorik baduten adierazleentzat bakarrik | Hilero |
+| `eguneratu_datuak --osoa` | Karga osoa: 20 urte, adierazle guztiak | Instalazioaren ondoren, adierazle edo lurralde bat gehitzean, edo adierazle baten dataseta edo iragazkiak aldatzean |
+
+Biek falta diren balioak gehitzen dituzte eta daudenak eguneratzen dituzte; ez dute ezer ezabatzen. Eskuz exekutatzeko:
+
+```bash
+docker compose exec app1 python manage.py eguneratu_datuak
+```
+
+Zerbitzarian, eguneratze inkrementala hilero programatzen da cron-ekin (`crontab -e`). Adibidez, hilaren 20an, 06:00etan (aldatu biltegiaren bidea):
+
+```cron
+0 6 20 * * cd /bidea/datugune && docker compose exec -T app1 python manage.py eguneratu_datuak >> "$HOME/datugune-inportazioa.log" 2>&1
+```
+
+Garapenean ez da programatu behar: nahikoa da komandoa eskuz exekutatzea. Iturri batek huts egiten badu, komandoa errore-kodearekin amaitzen da eta lehengo datuak mantentzen dira.
 
 ## Testak
 
