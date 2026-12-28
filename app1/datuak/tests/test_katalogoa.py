@@ -23,7 +23,7 @@ class HasierakoKatalogoaTest(TestCase):
     def test_deskargatutako_adierazleek_dataseta_eta_iragazkiak_dituzte(self):
         deskargatuak = Adierazlea.objects.filter(kalkulua__isnull=True)
         kopuruak = {kodea: deskargatuak.filter(iturria__kodea=kodea).count() for kodea in ("eurostat", "ine")}
-        self.assertEqual(kopuruak, {"eurostat": 6, "ine": 2})
+        self.assertEqual(kopuruak, {"eurostat": 7, "ine": 3})
         for adierazlea in deskargatuak:
             with self.subTest(adierazlea=adierazlea):
                 self.assertTrue(adierazlea.dataset_kodea)

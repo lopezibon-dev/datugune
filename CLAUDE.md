@@ -23,7 +23,7 @@ Reglas de negocio (NA-01…NA-14): [docs/negozio-arauak.md](docs/negozio-arauak.
 
 **Estudiante (app2):**
 - Iniciar y cerrar sesión (solo estudiantes activos; no hay registro).
-- Panel de inicio con los indicadores clave de Euskadi, España y la UE.
+- Panel de inicio con cuatro tarjetas: tasa de paro, inflación anual, paro juvenil y precio de la vivienda (variación anual), con el último dato de Euskadi, España y la UE.
 - Explorador: indicador + zonas + periodo → gráfico y tabla, con descarga de la tabla en CSV.
 - Comparar zonas (p. ej. inflación de Euskadi frente a España y la media de la UE).
 - Comparar dos indicadores en un mismo gráfico con **dos ejes verticales**, cada uno con su propia selección de zonas (cualquier combinación de indicadores y zonas; la única condición es la misma frecuencia).
@@ -31,6 +31,7 @@ Reglas de negocio (NA-01…NA-14): [docs/negozio-arauak.md](docs/negozio-arauak.
 - Transformaciones: variación interanual (%), variación respecto al periodo anterior, base 100 (solo en indicadores de nivel: BPG, población e índices; no en tasas), inflación acumulada en un periodo y diferencia de inflación Euskadi–España (KPI). Cada indicador del gráfico tiene su propia transformación, elegida entre las permitidas para él.
 - Chat con el chatbot.
 - Catálogo de indicadores (fuente y última actualización).
+- Página «Datuei buruz»: texto fijo, sin API, que explica las dudas habituales sobre los datos (KPI y KPIH, BJA y paro de Eurostat, qué es «kalkulatua»). No hay avisos por combinación de indicadores en el gráfico.
 
 **Estudiante (app móvil, Android):** las mismas funciones que app2, incluido el explorador con gráfico y tabla. La sesión se mantiene al volver a abrir la app. Sin conexión: avisa, desactiva las consultas nuevas y muestra la última consulta del explorador (filtros, datos y fecha) y el historial del chat, guardados en el dispositivo. Al cerrar sesión se borra el token, pero no los datos guardados; los datos se guardan con el id del usuario y, si inicia sesión otro estudiante, se borran los del anterior.
 
@@ -81,12 +82,14 @@ Dos aplicaciones en **Docker Compose**:
 |---|---|---|---|
 | BPG (PIB) | Eurostat | país (UE27) y región NUTS2 | anual |
 | Población | Eurostat | país y región | anual |
-| Tasa de paro | Eurostat | país (UE27) | anual |
-| Paro juvenil (<25) | Eurostat | país (UE27) | anual |
+| Tasa de paro | Eurostat | país (UE27) y región | anual |
+| Paro juvenil (<25) | Eurostat | país (UE27) y región | anual |
 | Deuda pública (% del BPG) | Eurostat | país (UE27) | anual |
 | Inflación IPCA (KPIH) | Eurostat | país (UE27) | mensual |
 | Inflación IPC (KPI) | INE | España y regiones (CCAA) | mensual |
 | Tasa de paro EPA (BJA) | INE | España y regiones (CCAA) | trimestral |
+| Precio de la vivienda (índice) | INE | España y regiones (CCAA) | trimestral |
+| Precio de la vivienda (índice) | Eurostat | país (UE27, sin datos de Grecia) | trimestral |
 
 - **Calculados:** **BPG por habitante** = BPG / población, y **tasa de paro EPA anual** = media de los cuatro trimestres, solo con años completos. Se calculan y guardan en app1 al final de la transacción de su fuente, a partir de `Balioa`, y se etiquetan como «kalkulatua».
 - **Regiones:** solo las de España. Las NUTS2 de Eurostat coinciden con las CCAA.
@@ -103,7 +106,7 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
 - `Adierazlea` guarda la fuente (FK a `Iturria`), el código del dataset, la unidad, la frecuencia y **los filtros que definen la serie** (dimensiones de Eurostat o, en el INE, el Id del valor de cada variable, p. ej. `{"Sexo": 454}`) en un **campo JSON**: "un indicador nuevo = una fila nueva".
 - `Adierazlea.adina` y `Adierazlea.sexua`: población de la serie (Guztira por defecto). Cada combinación es un indicador. Son etiquetas propias, iguales para todas las fuentes; los códigos de cada fuente siguen en el JSON.
 - Indicadores calculados: `Adierazlea.kalkulua` (nulo si se descarga; si no, el nombre de la función) y la tabla `AdierazleJatorria` (`kalkulatua_id`, `jatorria_id`), que enlaza cada calculado con sus orígenes. La importación tiene dos fases: 1) descarga de las fuentes; 2) cálculo y guardado de los calculados, con una función por cálculo que recibe sus orígenes por código. Un calculado solo sale de indicadores descargados.
-- `Adierazlea.mota`: tipo de indicador, que decide qué transformaciones admite. `maila` (BPG, población, BPG por habitante): interanual, respecto al periodo anterior y base 100. `indizea` (KPI, KPIH): las de `maila`, más inflación acumulada y diferencia de inflación. `tasa` (paro, deuda en % del BPG): interanual y respecto al periodo anterior, en puntos; sin base 100. La API valida la combinación y responde 400 si no está permitida; app2 solo ofrece las permitidas.
+- `Adierazlea.mota`: tipo de indicador, que decide qué transformaciones admite. `maila` (BPG, población, BPG por habitante): interanual, respecto al periodo anterior y base 100. `indizea` (KPI, KPIH): las de `maila`, más inflación acumulada y, solo en el KPI, diferencia de inflación Euskadi–España. `tasa` (paro, deuda en % del BPG): interanual y respecto al periodo anterior, en puntos; sin base 100. La API valida la combinación y responde 400 si no está permitida; app2 solo ofrece las permitidas.
 - `Iturria`: las fuentes (Eurostat, INE) con su enlace, su licencia y el texto con el que se citan; el catálogo y los créditos las muestran desde aquí.
 - `Inportazioa`: historial de importaciones (fecha, fuente, modo —incremental o completo—, estado, número de filas).
 - `TxatKontsulta`: registro del chat (usuario, fecha, pregunta, SQL generado, resultado, tiempo de respuesta). La fecha ordena las últimas consultas en el Panel de control.
