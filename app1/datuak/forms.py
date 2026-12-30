@@ -1,7 +1,8 @@
 """Administrazio-paneleko formularioak."""
-from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
+from django.contrib.auth.forms import AdminPasswordChangeForm, AdminUserCreationForm, UserChangeForm
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from rest_framework.authtoken.models import Token
 
 EMAIL_MEZUA = "Ikaslearen erabiltzaile-izena baliozko email bat izan behar da."
 
@@ -35,3 +36,12 @@ class ErabiltzaileaAldatuForm(UserChangeForm):
             except ValidationError as errorea:
                 self.add_error("username", errorea)
         return datuak
+
+
+class PasahitzaAldatuForm(AdminPasswordChangeForm):
+    """Pasahitza aldatzean, ikaslearen tokena ezabatzen da: berriro saioa hasi behar du (NA-02)."""
+
+    def save(self, commit=True):
+        erabiltzailea = super().save(commit)
+        Token.objects.filter(user=erabiltzailea).delete()
+        return erabiltzailea

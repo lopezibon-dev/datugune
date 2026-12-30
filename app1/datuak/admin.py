@@ -2,8 +2,9 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import Group, User
+from rest_framework.authtoken.models import TokenProxy
 
-from .forms import ErabiltzaileaAldatuForm, IkasleaSortuForm
+from .forms import ErabiltzaileaAldatuForm, IkasleaSortuForm, PasahitzaAldatuForm
 from .models import (
     AdierazleJatorria,
     Adierazlea,
@@ -21,6 +22,8 @@ admin.site.site_title = "DatuGune"
 # MVPan ez dago rol propiorik: is_staff nahikoa da
 admin.site.unregister(Group)
 admin.site.unregister(User)
+# Tokenak ez dira eskuz kudeatzen, ezta panelean erakusten ere
+admin.site.unregister(TokenProxy)
 
 
 @admin.register(User)
@@ -29,6 +32,7 @@ class ErabiltzaileaAdmin(UserAdmin):
 
     form = ErabiltzaileaAldatuForm
     add_form = IkasleaSortuForm
+    change_password_form = PasahitzaAldatuForm
     list_display = ["username", "is_active", "is_staff", "last_login"]
     list_filter = ["is_active", "is_staff"]
     search_fields = ["username"]
