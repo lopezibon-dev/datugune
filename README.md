@@ -111,7 +111,17 @@ Testak exekutatzeko (PowerShell edo bash; `cmd` erabiliz gero, `%cd%` jarri `${P
 docker compose run --rm -u root -v "${PWD}/app1:/app" app1 sh -c "pip install -q -r requirements-dev.txt && python manage.py test"
 ```
 
-GitHub-en, testak automatikoki exekutatzen dira `develop` eta `main` adarretara egindako push bakoitzean eta PR bakoitzean (`tests.yml`). SonarCloud-en analisia `main` adarrean eta `main`-erako PRetan egiten da (`sonar.yml`).
+app2-ren testak (Node 22 edo berriagoa), sarerik eta Dockerrik gabe:
+
+```bash
+cd app2
+npm install
+npm test
+```
+
+app2 garatzeko, `npm run dev` komandoak <http://localhost:5173> irekitzen du, eta `/api/` martxan dagoen app1era bideratzen du (`127.0.0.1:8000`).
+
+GitHub-en, app1-en testak automatikoki exekutatzen dira `develop` eta `main` adarretara egindako push bakoitzean eta PR bakoitzean (`tests.yml`). SonarCloud-en analisia `main` adarrean eta `main`-erako PRetan egiten da (`sonar.yml`).
 
 ## Datu-iturriak
 
