@@ -28,7 +28,7 @@ Reglas de negocio (NA-01…NA-14): [docs/negozio-arauak.md](docs/negozio-arauak.
 - Comparar zonas (p. ej. inflación de Euskadi frente a España y la media de la UE).
 - Comparar dos indicadores en un mismo gráfico con **dos ejes verticales**, cada uno con su propia selección de zonas (cualquier combinación de indicadores y zonas; la única condición es la misma frecuencia).
 - Ficha de zona (vista propia del menú): último valor de cada indicador de la zona, agrupado por concepto (el total primero y las variantes de edad o sexo sangradas debajo), con su periodo, unidad y fuente.
-- Transformaciones: variación interanual (%), variación respecto al periodo anterior, base 100 (solo en indicadores de nivel: BPG, población e índices; no en tasas), inflación acumulada en un periodo y diferencia de inflación Euskadi–España (KPI). Cada indicador del gráfico tiene su propia transformación, elegida entre las permitidas para él.
+- Transformaciones: variación interanual (%), variación respecto al periodo anterior, base 100 (solo en indicadores de nivel: BPG, población e índices; no en tasas) e inflación acumulada desde el inicio del periodo (solo en índices). Cada indicador del gráfico tiene su propia transformación, elegida entre las permitidas para él.
 - Chat con el chatbot.
 - Catálogo de indicadores (fuente y última actualización).
 - Página «Datuei buruz»: texto fijo, sin API, que explica las dudas habituales sobre los datos (KPI y KPIH, BJA y paro de Eurostat, qué es «kalkulatua»). No hay avisos por combinación de indicadores en el gráfico.
@@ -62,6 +62,8 @@ Dos aplicaciones en **Docker Compose**:
 **Variante de despliegue:** existe una variante con app1 en una red local detrás de un firewall. Se documenta aparte y no condiciona esta arquitectura.
 
 **Transformaciones en la API:** cuando se pide una transformación, la API usa los periodos anteriores al rango que necesite (p. ej. para la variación interanual); app2 solo pide el rango que muestra.
+
+**Endpoints de la API** (`/api/`): `POST saioa-hasi/` (devuelve el token), `GET katalogoa/`, `GET lurraldeak/`, `GET lurraldeak/<kodea>/fitxa/`, `GET hasiera/` (tarjetas de inicio) y `GET balioak/`, con `adierazlea`, `lurraldeak` (de 1 a 8), `hasiera_aldia`, `amaiera_aldia` y `eraldaketa` (`urte_artekoa`, `aurrekoarekiko`, `oinarria100` o `metatua`). Todos piden el token de un usuario activo, también válido para el administrador, salvo `saioa-hasi/` y `osasuna/`. La última actualización de un indicador es la fecha de la última importación correcta de su fuente.
 
 **Carpetas de app1:** una sola app de Django (`datuak`), con la estructura de [docs/arkitektura.md](docs/arkitektura.md); cada carpeta se crea cuando hace falta.
 
@@ -106,7 +108,7 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
 - `Adierazlea` guarda la fuente (FK a `Iturria`), el código del dataset, la unidad, la frecuencia y **los filtros que definen la serie** (dimensiones de Eurostat o, en el INE, el Id del valor de cada variable, p. ej. `{"Sexo": 454}`) en un **campo JSON**: "un indicador nuevo = una fila nueva".
 - `Adierazlea.adina` y `Adierazlea.sexua`: población de la serie (Guztira por defecto). Cada combinación es un indicador. Son etiquetas propias, iguales para todas las fuentes; los códigos de cada fuente siguen en el JSON.
 - Indicadores calculados: `Adierazlea.kalkulua` (nulo si se descarga; si no, el nombre de la función) y la tabla `AdierazleJatorria` (`kalkulatua_id`, `jatorria_id`), que enlaza cada calculado con sus orígenes. La importación tiene dos fases: 1) descarga de las fuentes; 2) cálculo y guardado de los calculados, con una función por cálculo que recibe sus orígenes por código. Un calculado solo sale de indicadores descargados.
-- `Adierazlea.mota`: tipo de indicador, que decide qué transformaciones admite. `maila` (BPG, población, BPG por habitante): interanual, respecto al periodo anterior y base 100. `indizea` (KPI, KPIH): las de `maila`, más inflación acumulada y, solo en el KPI, diferencia de inflación Euskadi–España. `tasa` (paro, deuda en % del BPG): interanual y respecto al periodo anterior, en puntos; sin base 100. La API valida la combinación y responde 400 si no está permitida; app2 solo ofrece las permitidas.
+- `Adierazlea.mota`: tipo de indicador, que decide qué transformaciones admite. `maila` (BPG, población, BPG por habitante): interanual, respecto al periodo anterior y base 100. `indizea` (KPI, KPIH, precio de la vivienda): las de `maila`, más la acumulada. `tasa` (paro, deuda en % del BPG): interanual y respecto al periodo anterior, en puntos; sin base 100. La API valida la combinación y responde 400 si no está permitida; app2 solo ofrece las permitidas.
 - `Iturria`: las fuentes (Eurostat, INE) con su enlace, su licencia y el texto con el que se citan; el catálogo y los créditos las muestran desde aquí.
 - `Inportazioa`: historial de importaciones (fecha, fuente, modo —incremental o completo—, estado, número de filas).
 - `TxatKontsulta`: registro del chat (usuario, fecha, pregunta, SQL generado, resultado, tiempo de respuesta). La fecha ordena las últimas consultas en el Panel de control.
@@ -167,7 +169,7 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
   - Chart.js con `react-chartjs-2` (incluidos los gráficos de dos ejes).
   - `react-i18next`: el MVP solo en euskera, pero todos los textos de la interfaz con `t()` desde el principio.
   - Las llamadas a la API van en un **módulo separado** de los componentes.
-  - Las **transformaciones** (variación interanual, variación respecto al periodo anterior, base 100, inflación acumulada y diferencia de inflación) se calculan en **app1** y la API las devuelve ya hechas. app2 solo pide, recibe y muestra los datos: no transforma los datos, solo reorganiza la lista plana que devuelve la API en una estructura indexada por indicador, zona y periodo, para el gráfico y la tabla. Así la lógica no se duplica en la app móvil.
+  - Las **transformaciones** (variación interanual, variación respecto al periodo anterior, base 100 e inflación acumulada) se calculan en **app1** y la API las devuelve ya hechas. app2 solo pide, recibe y muestra los datos: no transforma los datos, solo reorganiza la lista plana que devuelve la API en una estructura indexada por indicador, zona y periodo, para el gráfico y la tabla. Así la lógica no se duplica en la app móvil.
 - **Base de datos:** MySQL.
 - **Despliegue:** Docker Compose, Apache + mod_wsgi (app1), Apache + `mod_proxy` (app2). HTTPS con certificado autofirmado (`mod_ssl`): opcional en el Apache de app2; en producción, también en app1 para el tramo app2 → app1.
 - **Móvil:** React Native con Expo (Android): AsyncStorage, expo-sqlite y expo-secure-store. La forma de probarla está pendiente.
@@ -179,7 +181,7 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
 - **app1:** minimalista, con algún color de acento.
 - **app2:** aspecto moderno y profesional, sin recargar. **Guía de estilo** sencilla: colores, tipografía y logo.
 - **Componentes React-Bootstrap previstos:** barra de navegación responsive, tarjetas para los indicadores clave y desplegables para elegir zonas. El resto, según haga falta.
-- **Explorador:** arriba, una tarjeta (Card) por indicador, con concepto, variante, transformación y su selección de zonas. La segunda aparece con el botón «+ Bigarren adierazlea» y solo ofrece indicadores de la misma frecuencia. Una tercera tarjeta reúne los ajustes del gráfico (periodo, tipo de gráfico, un eje o dos). Debajo, los indicadores clave, el gráfico y la tabla. Responsive: tres tarjetas por fila, luego dos y, en pantalla estrecha, una.
+- **Explorador:** arriba, una tarjeta (Card) por indicador, con concepto, variante, transformación y su selección de zonas. La segunda aparece con el botón «+ Bigarren adierazlea» y solo ofrece indicadores de la misma frecuencia, sin el que ya está elegido en la primera. Una tercera tarjeta reúne los ajustes del gráfico (periodo, tipo de gráfico, un eje o dos). Debajo, los indicadores clave, el gráfico y la tabla. Responsive: tres tarjetas por fila, luego dos y, en pantalla estrecha, una.
 - **Diagramas de maquetación por bloques** (ancho y móvil) y **HTML semántico**.
 - **Documentación final:** sección de diseño (guía de estilo, componentes, maquetación) y créditos/licencias (logo propio, iconos y fuentes libres, citar Eurostat e INE).
 
@@ -188,6 +190,7 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
 - Rol de profesor.
 - Interfaz en varios idiomas (eu/es/en).
 - Más indicadores en el chat.
+- Diferencia de inflación entre dos territorios: antes hay que analizar cómo encaja en el Explorador, donde cada línea es un solo territorio.
 - Integración con otros sistemas a través de la API.
 - Alertas y otras exportaciones de datos (en el MVP solo el CSV del Explorador).
 
