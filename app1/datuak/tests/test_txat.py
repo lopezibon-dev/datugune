@@ -16,7 +16,7 @@ from datuak.models import Adierazlea, Ezarpenak, Lurraldea, TxatKontsulta
 from datuak.zerbitzuak import rag
 from datuak.zerbitzuak.aldiak import aldia_testuz
 from datuak.zerbitzuak.rag_galdera import LURRALDEAK, prestatu
-from datuak.zerbitzuak.txata import GALDERAREN_LUZERA
+from datuak.zerbitzuak.txat import GALDERAREN_LUZERA
 
 from .factories import (
     AdierazleaFactory,
@@ -219,7 +219,7 @@ class TxatEndpointaTest(TxatTestCase):
 
     def test_errorearen_xehetasunak_ez_dira_itzultzen(self):
         llm = rag.LlmSimulatua(sql="SELECT sekretua FROM rag_datuak")
-        with patch.object(rag, "sortu_llm", return_value=llm), self.assertLogs("datuak.zerbitzuak.txata", "ERROR"):
+        with patch.object(rag, "sortu_llm", return_value=llm), self.assertLogs("datuak.zerbitzuak.txat", "ERROR"):
             erantzuna = self.bidali()
         self.assertEqual(erantzuna.status_code, 503)
         self.assertNotIn("sekretua", str(erantzuna.data))

@@ -14,11 +14,16 @@ GALDERAREN_LUZERA = 300
 
 
 def muga_gainditu_du(erabiltzailea):
-    """Gaurko galderak TxatKontsulta-n zenbatzen dira. Administratzaileak ez du mugarik (proba-txata)."""
+    """Gaurko galderak TxatKontsulta-n zenbatzen dira. Administratzaileak ez du mugarik (Proba-txat)."""
     if erabiltzailea.is_staff:
         return False
     gaur = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
     return erabiltzailea.txat_kontsultak.filter(data__gte=gaur).count() >= Ezarpenak.lortu().txat_eguneko_muga
+
+
+def azken_kontsultak(kopurua=10):
+    """Azken galderak, berrienetik hasita (Meta.ordering), Kontrol-panelerako."""
+    return TxatKontsulta.objects.select_related("erabiltzailea")[:kopurua]
 
 
 def galdera_erantzun(erabiltzailea, galdera, llm=None):

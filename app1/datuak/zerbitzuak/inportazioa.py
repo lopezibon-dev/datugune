@@ -29,6 +29,16 @@ def karga_osoaren_zain():
     return Adierazlea.objects.filter(kalkulua__isnull=True, balioak__isnull=True)
 
 
+def daturik_dago():
+    """Balioa hutsik badago, inkrementalak ez du zer eguneraturik: karga osoa behar da."""
+    return Balioa.objects.exists()
+
+
+def azken_inportazioak():
+    """Iturri bakoitzaren azken inportazioa: [(iturria, Inportazioa edo None)]."""
+    return [(iturria, iturria.inportazioak.first()) for iturria in Iturria.objects.all()]
+
+
 def inportatu_guztiak(modua, adaptatzaileak=None):
     """Iturri guztiak inportatzen ditu, bakoitza bere transakzioan. Inportazioa zerrenda itzultzen du.
 

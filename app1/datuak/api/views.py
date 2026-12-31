@@ -11,7 +11,7 @@ from rest_framework.throttling import BaseThrottle
 from datuak.models import Lurraldea
 from datuak.zerbitzuak import kontsultak
 from datuak.zerbitzuak.rag import RagErrorea
-from datuak.zerbitzuak.txata import galdera_erantzun, muga_gainditu_du
+from datuak.zerbitzuak.txat import galdera_erantzun, muga_gainditu_du
 
 from .serializers import BalioakEskaeraSerializer, LurraldeaSerializer, TxatEskaeraSerializer
 
