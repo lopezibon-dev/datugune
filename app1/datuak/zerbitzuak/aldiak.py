@@ -29,3 +29,22 @@ def aurreko_aldia(aldia, maiztasuna, atzera=1):
     if maiztasuna == Maiztasuna.HIRUHILEKOA:
         return f"{urtea:04d}-Q{posizioa + 1}"
     return f"{urtea:04d}-{posizioa + 1:02d}"
+
+
+HILABETEAK = [
+    "urtarrila", "otsaila", "martxoa", "apirila", "maiatza", "ekaina",
+    "uztaila", "abuztua", "iraila", "urria", "azaroa", "abendua",
+]
+
+
+def aldia_testuz(aldia):
+    """Aldia euskaraz: "2024-10" -> "2024ko urria"; "2024-Q4" -> "2024ko 4. hiruhilekoa"; "2024" -> "2024"."""
+    urtea, _, zatia = aldia.partition("-")
+    if not zatia:
+        return urtea
+    # Hamarreko bakoitiak «hamar»-ez amaitzen dira (2010eko, 2030eko); 1 eta 5: bateko, bosteko
+    zenbakia = int(urtea) % 100
+    atzizkia = "eko" if zenbakia % 10 in (1, 5) or zenbakia % 20 == 10 else "ko"
+    if zatia.startswith("Q"):
+        return f"{urtea}{atzizkia} {zatia[1]}. hiruhilekoa"
+    return f"{urtea}{atzizkia} {HILABETEAK[int(zatia) - 1]}"

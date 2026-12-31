@@ -83,15 +83,15 @@ Bost kasu deskribatzen dira xehe: sarbidea, esploratzailea, txatbota, katalogoa 
 - **Aurrebaldintza:** saioa irekita eta eguneko muga gainditu gabe.
 - **Fluxu nagusia:**
   1. Ikasleak galdera idazten du hizkuntza naturalean.
-  2. app1ek SQL bihurtzen du LLMarekin, `rag_datuak` bistaren gainean.
+  2. app1ek galderako izenak eta aldiak bistakoekin ordezten ditu, eta SQL bihurtzen du LLMarekin, `rag_datuak` bistaren gainean.
   3. SQLa irakurtzeko soilik den erabiltzaile batekin exekutatzen da.
-  4. app1ek erantzun laburra itzultzen du, interfazearen hizkuntzan.
+  4. app1ek erantzun laburra itzultzen du, interfazearen hizkuntzan eta iturriarekin: 10 errenkada edo gutxiago badira, kodeak idazten du; serie luzeagoak LLMak laburtzen ditu.
   5. Galdera, SQLa, emaitza eta denbora `TxatKontsulta`-n gordetzen dira.
 - **Fluxu alternatiboak:**
   - Eguneko muga gaindituta edo galdera luzeegia: mezua, LLMari deitu gabe.
   - Adierazlea ez dago bistan: katalogora bideratzen du.
   - Errorea (SQL baliogabea, Groq ez dago erabilgarri): mezu orokorra; xehetasuna zerbitzarian erregistratzen da.
-  - Errenkada asko: laburpena eta Esploratzailerako esteka.
+  - Errenkada asko: laburpena eta Esploratzailea erabiltzeko gomendioa.
 
 ### EK-12 Adierazleen katalogoa kudeatu
 
