@@ -33,7 +33,7 @@ app1/
 ├── konfigurazioa/
 └── datuak/
     ├── admin.py, forms.py      Aurkezpena
-    ├── views.py, templates/    Aurkezpena
+    ├── views.py, templates/, static/    Aurkezpena (Kontrol-panela)
     ├── api/                    Aurkezpena
     ├── management/commands/    Aurkezpena
     ├── zerbitzuak/             Zerbitzu-geruza
@@ -46,7 +46,7 @@ app1/
 
 | Geruza | Karpetak | Zertarako |
 | --- | --- | --- |
-| Aurkezpena | `admin.py`, `forms.py`, `views.py`, `templates/`, `api/`, `management/commands/` | Eskaerak jaso, zerbitzuei deitu eta erantzuna itzuli. |
+| Aurkezpena | `admin.py`, `forms.py`, `views.py`, `templates/`, `static/`, `api/`, `management/commands/` | Eskaerak jaso, zerbitzuei deitu eta erantzuna itzuli. |
 | Zerbitzu-geruza | `zerbitzuak/` | Negozio-logika: inportazioa, kalkuluak, eraldaketak eta txata. |
 | Iturrien adaptatzaileak | `iturriak/` | Eurostat eta INE APIei deitu, eta erantzuna formatu komunera bihurtu. |
 | Datu-geruza | `models.py`, `migrations/`, `fixtures/` | Ereduak, taulen bertsioak eta hasierako katalogoa. |

@@ -9,7 +9,6 @@ DEBUG = os.getenv("DJANGO_DEBUG", "0") == "1"
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost").split(",") if h.strip()]
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -18,6 +17,8 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework.authtoken",
     "datuak",
+    # datuak-en ondoren: datuak/templates/admin/ txantiloiek lehentasuna izan dezaten
+    "django.contrib.admin",
 ]
 
 MIDDLEWARE = [

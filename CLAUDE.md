@@ -37,7 +37,7 @@ Reglas de negocio (NA-01…NA-14): [docs/negozio-arauak.md](docs/negozio-arauak.
 
 **Administrador (app1):**
 - Gestionar usuarios (estudiantes), el catálogo de indicadores y las zonas. Solo el administrador da de alta a los estudiantes. Los estudiantes se desactivan con `is_active` (Django y DRF rechazan el acceso de un usuario inactivo); borrarlos es algo excepcional y borra también sus consultas del chat. El administrador cambia las contraseñas; el estudiante no puede cambiarla ni recuperarla.
-- **Panel de control** propio: estado de la última importación, botones de actualización incremental («Eguneratu orain», desactivado si `Balioa` está vacía) y de carga completa («Kargatu datu guztiak», con confirmación y un texto que explica que añade y actualiza, pero no borra) y últimas consultas del chat, con el SQL generado.
+- **Panel de control** propio (`/kontrol-panela/`, solo `is_staff`, enlazado con el admin en los dos sentidos): estado de la última importación, botones de actualización incremental («Eguneratu orain», desactivado si `Balioa` está vacía) y de carga completa («Kargatu datu guztiak», con confirmación y un texto que explica que añade y actualiza, pero no borra) y últimas consultas del chat, con el SQL generado.
 - **Chat de prueba** en el Panel de control: el administrador hace preguntas al chatbot y ve, además de la respuesta, el SQL generado, el resultado y el tiempo de respuesta. Usa el mismo servicio RAG que la API, sin pasar por app2, y se registra en `TxatKontsulta`.
 - Historial de importaciones.
 
@@ -183,7 +183,10 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
 
 ## 7. Diseño de interfaces
 
-- **app1:** minimalista, con algún color de acento.
+- **app1, admin:** el estilo de Django, sin cambios.
+- **app1, Panel de control:** estilo propio, minimalista y distinto del admin: tarjetas blancas sobre gris claro y acento azul, con HTML y CSS propios, sin framework. Importaciones y chat de prueba lado a lado, y las últimas consultas debajo; en pantalla estrecha, una columna.
+  - **Modo claro y oscuro:** la primera vez sigue al navegador o al sistema; un botón cambia entre automático, claro y oscuro, y la elección se guarda en `localStorage`. Se reutiliza `admin/js/theme.js` de Django, así que vale a la vez para el admin y el panel. Es un archivo interno del admin: revisarlo al subir de versión de Django.
+  - Las importaciones se ejecutan en la misma petición (tardan segundos), sin cola de tareas.
 - **app2:** aspecto moderno y profesional, sin recargar. **Guía de estilo** sencilla: colores, tipografía y logo.
 - **Componentes React-Bootstrap previstos:** barra de navegación responsive, tarjetas para los indicadores clave y desplegables para elegir zonas. El resto, según haga falta.
 - **Explorador:** arriba, una tarjeta (Card) por indicador, con concepto, variante, transformación y su selección de zonas. La segunda aparece con el botón «+ Bigarren adierazlea» y solo ofrece indicadores de la misma frecuencia, sin el que ya está elegido en la primera. Una tercera tarjeta reúne los ajustes del gráfico (periodo, tipo de gráfico, un eje o dos). Debajo, los indicadores clave, el gráfico y la tabla. Responsive: tres tarjetas por fila, luego dos y, en pantalla estrecha, una.
