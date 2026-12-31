@@ -3,7 +3,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from datuak.models import Adierazlea, TxatKontsulta
+from datuak.models import Adierazlea, Ezarpenak, TxatKontsulta
 
 from .factories import (
     AdierazleaFactory,
@@ -124,3 +124,16 @@ class AdierazleakTest(AdminTestOinarria):
     def test_deskargatua_jatorriekin_ez_da_onartzen(self):
         self.assertContains(self.bidali("", AdierazleaFactory()), "Kalkulatuek bakarrik")
         self.assertFalse(Adierazlea.objects.filter(kodea="bpg_biztanleko").exists())
+
+
+class EzarpenakAdminTest(TestCase):
+    def setUp(self):
+        self.client.force_login(AdministratzaileaFactory())
+
+    def test_errenkada_bakarra_aldatu_bakarrik(self):
+        self.assertContains(self.client.get(reverse("admin:datuak_ezarpenak_changelist")), "1 ezarpenak")
+        self.assertEqual(self.client.get(reverse("admin:datuak_ezarpenak_add")).status_code, 403)
+        helbidea = reverse("admin:datuak_ezarpenak_change", args=[1])
+        self.assertEqual(self.client.post(helbidea, {"txat_eguneko_muga": 0}).status_code, 200)
+        self.assertEqual(self.client.post(helbidea, {"txat_eguneko_muga": 8}).status_code, 302)
+        self.assertEqual(Ezarpenak.objects.get().txat_eguneko_muga, 8)

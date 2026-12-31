@@ -44,6 +44,7 @@ Behar da: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Doc
    - **app2** (ikasleen web aplikazioa): <http://localhost:8080>
    - **APIaren egoera**: <http://localhost:8080/api/osasuna/>
    - **app1 administrazio-panela** (ekipotik bakarrik): <http://127.0.0.1:8000/admin/>
+   - **app1 Kontrol-panela** (ekipotik bakarrik): <http://127.0.0.1:8000/kontrol-panela/>
 
 Administratzailea sortzeko:
 
@@ -64,6 +65,10 @@ Katalogoa kargatu ondoren, lehen karga osoa egin behar da (20 urte), balioak iza
 ```bash
 docker compose exec app1 python manage.py eguneratu_datuak --osoa
 ```
+
+Kontrol-paneletik ere egin daiteke, «Kargatu datu guztiak» botoiarekin.
+
+Txatbotak datu-baseko erabiltzaile berezi bat behar du: ikus [Txatbota](#txatbota).
 
 Gelditzeko: `docker compose down` (datuak `db_datuak` bolumenean gordetzen dira).
 
@@ -87,6 +92,27 @@ Zerbitzarian, eguneratze inkrementala hilero programatzen da cron-ekin (`crontab
 ```
 
 Garapenean ez da programatu behar: nahikoa da komandoa eskuz exekutatzea. Iturri batek huts egiten badu, komandoa errore-kodearekin amaitzen da eta lehengo datuak mantentzen dira.
+
+## Txatbota
+
+Txatbotak MySQLko erabiltzaile propio bat erabiltzen du, `rag_datuak` bista bakarrik irakur dezakeena. **Behin bakarrik** sortu behar da ekipo bakoitzean, app1 lehen aldiz abiarazi ondoren (bista migrazioek sortzen dute):
+
+1. Sartu MySQLn root gisa (pasahitza: `.env` fitxategiko `MYSQL_ROOT_PASSWORD`):
+
+   ```bash
+   docker compose exec db mysql -u root -p
+   ```
+
+2. Sortu erabiltzailea (aldatu pasahitza; letrak eta zenbakiak bakarrik, URL batean doa eta):
+
+   ```sql
+   CREATE USER 'datugune_rag'@'%' IDENTIFIED BY 'aldatu_hau';
+   GRANT SELECT, SHOW VIEW ON datugune.rag_datuak TO 'datugune_rag'@'%';
+   ```
+
+3. Bete `.env` fitxategiko `RAG_DB_URL`, pasahitz horrekin, eta berrabiarazi: `docker compose up -d app1`.
+
+`RAG_MODO=mock` moduan (lehenetsia) LLMa simulatua da: beti kontsulta bera egiten du, Groq-eko kuotarik gastatu gabe. Benetako erantzunetarako, jarri `RAG_MODO=groq` eta `GROQ_API_KEY`.
 
 ## Testak
 

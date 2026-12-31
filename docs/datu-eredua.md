@@ -98,6 +98,10 @@ erDiagram
         float erantzun_denbora
         datetime data
     }
+    Ezarpenak {
+        int id PK
+        int txat_eguneko_muga
+    }
     Erabiltzailea {
         int id PK
         string username
@@ -116,7 +120,7 @@ erDiagram
 
 ## Entitateak
 
-Hamar entitate daude: lau datuetarako, bat kalkulatuen jatorrietarako, bat iturrietarako, bi erregistroetarako, eta Django-ren erabiltzailea bere tokenarekin.
+Hamaika entitate daude: lau datuetarako, bat kalkulatuen jatorrietarako, bat iturrietarako, bi erregistroetarako, bat ezarpenetarako, eta Django-ren erabiltzailea bere tokenarekin.
 
 | Entitatea | Zertarako | Eremu nagusiak |
 | --- | --- | --- |
@@ -128,10 +132,27 @@ Hamar entitate daude: lau datuetarako, bat kalkulatuen jatorrietarako, bat iturr
 | `AdierazleJatorria` | Adierazle kalkulatu bakoitza bere jatorrizko adierazleekin lotzen du. | `id`, `kalkulatua_id` (FK), `jatorria_id` (FK) |
 | `Inportazioa` | Inportazioen historia. | `id`, `data`, `iturria_id` (FK), `modua` (inkrementala / osoa), `egoera`, `errenkada_kopurua` |
 | `TxatKontsulta` | Txataren erregistroa; SQLa Kontrol-panelean bakarrik ikusten da, azken kontsultak `data`-ren arabera ordenatuta. | `id`, `erabiltzailea_id` (FK), `galdera`, `sql_kodea`, `emaitza`, `erantzun_denbora`, `data` |
+| `Ezarpenak` | app1-en ezarpenak, administratzaileak alda ditzakeenak: zutabe bat ezarpen bakoitzeko. Errenkada bakarra du, eta ez du erlaziorik. | `id`, `txat_eguneko_muga` |
 | `Erabiltzailea` eta `Token` | Django-ren erabiltzaileak eta DRF-ren tokenak (ikus Oharrak). Rola: `is_staff` = administratzailea (app1); gainerakoak ikasleak (app2 eta mugikorra). | `id`, `username`, `password`, `is_staff`, `is_active` · `key`, `erabiltzailea_id` (FK), `created` |
 
 - `adina` eta `sexua` DatuGune-ren etiketak dira, iturri guztientzat berdinak (lehenetsia: Guztira). Iturri bakoitzaren kodeak `iragazkiak` JSONean daude, eta egokitzaileak bakarrik irakurtzen ditu.
 - `aldia` testua da: `2026` (urtekoa), `2026-Q4` (hiruhilekoa) edo `2026-11` (hilekoa). Ez dago data-zutaberik.
+
+## `rag_datuak` bista
+
+Txatbotak ikusten duen bakarra. Migrazio batek sortzen du, eta ez du daturik gordetzen: `Balioa`-tik kalkulatzen da kontsulta bakoitzean. LLMak balioak irakurri besterik ez du egiten; formula finkoak bistak kalkulatzen ditu.
+
+| Zutabea | Edukia |
+| --- | --- |
+| `adierazlea` | Bistako izena: BPG, Biztanleria, BPG biztanleko, Langabezia-tasa, Gazteen langabezia-tasa, KPI indizea, Inflazio-tasa (KPI) edo Inflazio-tasa (KPIH) |
+| `unitatea`, `maiztasuna` | Katalogokoak; inflazio-tasetan, % |
+| `lurraldea`, `lurralde_mota` | Izena eta mota (`eb`, `herrialdea` edo `erkidegoa`) |
+| `aldia`, `balioa` | `Balioa`-koak |
+| `urte_arteko_aldaketa_pct` | Aurreko urteko aldi berarekiko aldaketa (%). NULL tasetan, eta aurreko urteko datua falta denean |
+| `iturria` | Eurostat, INE edo INE (BJA) |
+
+- **Inflazio-tasa:** indizearen urte arteko aldaketa. `aldia` hilabetea bada, hilabete horretakoa; urtea bada, abendukoa.
+- **Langabezia-tasa:** izen bakarra, eta aldiak erabakitzen du iturria. Urtekoa Eurostatena da (lurralde guztiak); hiruhilekoa, INEren BJA (Espainia eta erkidegoak).
 
 ## Erlazioak
 

@@ -9,7 +9,6 @@ DEBUG = os.getenv("DJANGO_DEBUG", "0") == "1"
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost").split(",") if h.strip()]
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -18,6 +17,8 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework.authtoken",
     "datuak",
+    # datuak-en ondoren: datuak/templates/admin/ txantiloiek lehentasuna izan dezaten
+    "django.contrib.admin",
 ]
 
 MIDDLEWARE = [
@@ -84,6 +85,12 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
+
+# RAG txatbota. RAG_MODO: "groq" (benetako LLMa) edo "mock" (simulatua, lehenetsia: ez du kuotarik gastatzen)
+RAG_MODO = os.getenv("RAG_MODO", "mock")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+# rag_datuak bista bakarrik irakur dezakeen MySQLko erabiltzailearen konexioa
+RAG_DB_URL = os.getenv("RAG_DB_URL", "")
 
 # Erroreak zerbitzariko erregistrora (edukiontziaren irteerara)
 LOGGING = {

@@ -4,6 +4,7 @@ from rest_framework import serializers
 from datuak.models import Adierazlea, Lurraldea
 from datuak.zerbitzuak.aldiak import formatu_egokia_du
 from datuak.zerbitzuak.eraldaketak import BAIMENDUAK, Eraldaketa
+from datuak.zerbitzuak.txat import GALDERAREN_LUZERA
 
 GEHIENEZKO_LURRALDEAK = 8
 
@@ -12,6 +13,12 @@ class LurraldeaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Lurraldea
         fields = ["kodea", "izena", "maila"]
+
+
+class TxatEskaeraSerializer(serializers.Serializer):
+    """/api/txat/ endpointaren gorputza."""
+
+    galdera = serializers.CharField(max_length=GALDERAREN_LUZERA)
 
 
 class BalioakEskaeraSerializer(serializers.Serializer):

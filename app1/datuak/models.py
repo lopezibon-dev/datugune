@@ -4,6 +4,7 @@ Erabiltzailea eta Token ez daude hemen: Django-renak eta DRF-renak dira.
 """
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
 
 
@@ -192,6 +193,33 @@ class Inportazioa(models.Model):
 
     def __str__(self):
         return f"{self.iturria} · {self.data:%Y-%m-%d %H:%M}"
+
+
+class Ezarpenak(models.Model):
+    """app1-en ezarpenak, administratzaileak aldatzekoak. Errenkada bakarra (pk=1), eta zutabe bat ezarpen bakoitzeko."""
+
+    txat_eguneko_muga = models.PositiveIntegerField(
+        "txataren eguneko galdera-muga",
+        default=5,
+        validators=[MinValueValidator(1)],
+        help_text="Ikasle bakoitzak egunean txatbotari egin diezazkiokeen galderak.",
+    )
+
+    class Meta:
+        verbose_name = "ezarpenak"
+        verbose_name_plural = "ezarpenak"
+
+    def __str__(self):
+        return "Ezarpenak"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def lortu(cls):
+        """Ezarpenen errenkada. Lehen aldian, balio lehenetsiekin sortzen da."""
+        return cls.objects.get_or_create(pk=1)[0]
 
 
 class TxatKontsulta(models.Model):
