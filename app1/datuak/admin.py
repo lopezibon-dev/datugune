@@ -9,6 +9,7 @@ from .models import (
     AdierazleJatorria,
     Adierazlea,
     Balioa,
+    Ezarpenak,
     Inportazioa,
     Iturria,
     Kontzeptua,
@@ -106,6 +107,21 @@ class InportazioaAdmin(SistemakIdatziaAdmin):
     list_display = ["data", "iturria", "modua", "egoera", "errenkada_kopurua"]
     list_filter = ["iturria", "modua", "egoera"]
     list_select_related = ["iturria"]
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Ezarpenak)
+class EzarpenakAdmin(admin.ModelAdmin):
+    """Errenkada bakarra: aldatu bakarrik egiten da."""
+
+    def get_queryset(self, request):
+        Ezarpenak.lortu()  # hutsik balego ere, administratzaileak beti ikusten du errenkada
+        return super().get_queryset(request)
+
+    def has_add_permission(self, request):
+        return False
 
     def has_delete_permission(self, request, obj=None):
         return False

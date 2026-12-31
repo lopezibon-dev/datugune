@@ -13,4 +13,5 @@ urlpatterns = [
     path("lurraldeak/<str:kodea>/fitxa/", views.lurralde_fitxa, name="lurralde-fitxa"),
     path("balioak/", views.balioak, name="balioak"),
     path("hasiera/", views.hasiera, name="hasiera"),
+    path("txat/", views.txat, name="txat"),
 ]

@@ -85,6 +85,12 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
 
+# RAG txatbota. RAG_MODO: "groq" (benetako LLMa) edo "mock" (simulatua, lehenetsia: ez du kuotarik gastatzen)
+RAG_MODO = os.getenv("RAG_MODO", "mock")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+# rag_datuak bista bakarrik irakur dezakeen MySQLko erabiltzailearen konexioa
+RAG_DB_URL = os.getenv("RAG_DB_URL", "")
+
 # Erroreak zerbitzariko erregistrora (edukiontziaren irteerara)
 LOGGING = {
     "version": 1,

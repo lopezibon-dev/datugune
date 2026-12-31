@@ -63,7 +63,7 @@ Dos aplicaciones en **Docker Compose**:
 
 **Transformaciones en la API:** cuando se pide una transformación, la API usa los periodos anteriores al rango que necesite (p. ej. para la variación interanual); app2 solo pide el rango que muestra.
 
-**Endpoints de la API** (`/api/`): `POST saioa-hasi/` (devuelve el token), `GET katalogoa/`, `GET lurraldeak/`, `GET lurraldeak/<kodea>/fitxa/`, `GET hasiera/` (tarjetas de inicio) y `GET balioak/`, con `adierazlea`, `lurraldeak` (de 1 a 8), `hasiera_aldia`, `amaiera_aldia` y `eraldaketa` (`urte_artekoa`, `aurrekoarekiko`, `oinarria100` o `metatua`). Todos piden el token de un usuario activo, también válido para el administrador, salvo `saioa-hasi/` y `osasuna/`. La última actualización de un indicador es la fecha de la última importación correcta de su fuente.
+**Endpoints de la API** (`/api/`): `POST saioa-hasi/` (devuelve el token), `GET katalogoa/`, `GET lurraldeak/`, `GET lurraldeak/<kodea>/fitxa/`, `GET hasiera/` (tarjetas de inicio) y `GET balioak/`, con `adierazlea`, `lurraldeak` (de 1 a 8), `hasiera_aldia`, `amaiera_aldia` y `eraldaketa` (`urte_artekoa`, `aurrekoarekiko`, `oinarria100` o `metatua`), y `POST txat/`, con `galdera` (devuelve `erantzuna`; 429 si se supera el límite diario). Todos piden el token de un usuario activo, también válido para el administrador, salvo `saioa-hasi/` y `osasuna/`. La última actualización de un indicador es la fecha de la última importación correcta de su fuente.
 
 **Carpetas de app1:** una sola app de Django (`datuak`), con la estructura de [docs/arkitektura.md](docs/arkitektura.md); cada carpeta se crea cuando hace falta.
 
@@ -112,9 +112,13 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
 - `Iturria`: las fuentes (Eurostat, INE) con su enlace, su licencia y el texto con el que se citan; el catálogo y los créditos las muestran desde aquí.
 - `Inportazioa`: historial de importaciones (fecha, fuente, modo —incremental o completo—, estado, número de filas).
 - `TxatKontsulta`: registro del chat (usuario, fecha, pregunta, SQL generado, resultado, tiempo de respuesta). La fecha ordena las últimas consultas en el Panel de control.
+- `Ezarpenak`: ajustes de app1 que cambia el administrador en el admin. Una sola fila, con una columna por ajuste (`txat_eguneko_muga`).
 - **Usuarios:** se usan el usuario de Django (`auth_user`) y el token de DRF, sin modelo propio. En el diseño se llaman `Erabiltzailea` y `Token`, y la FK es `erabiltzailea_id` (en el token de DRF, `user_id`). Campos usados: `username` (el email del estudiante; no hay campo email aparte), `password` (hash), `is_staff` (administrador, app1; el resto, estudiantes) e `is_active` (desactivar). El administrador es la cuenta de superusuario (`is_staff` + `is_superuser`). En el MVP no hace falta una gestión de roles propia.
 - **Tokens:** se crean en el primer inicio de sesión (`obtain_auth_token`) y se reutilizan; no caducan. Sin logout en el servidor: al cerrar sesión, el cliente borra el token. Cuando el administrador cambia una contraseña, se borra el token del estudiante.
-- Vista SQL **`rag_datuak`**: plana, la única que ve el chatbot. Columnas: `adierazlea`, `unitatea`, `maiztasuna`, `lurraldea`, `aldia`, `balioa` y `urte_arteko_aldaketa_pct` (variación interanual, calculada por la vista). Además del índice de precios, la vista añade filas de un indicador derivado de tasa de inflación (p. ej. «Inflazio-tasa (KPI)»): con `aldia` anual, la tasa de diciembre; con `aldia` mensual, la tasa interanual de ese mes.
+- Vista SQL **`rag_datuak`**: plana, la única que ve el chatbot; se crea en una migración. Columnas: `adierazlea`, `unitatea`, `maiztasuna`, `lurraldea`, `lurralde_mota`, `aldia`, `balioa`, `urte_arteko_aldaketa_pct` (variación interanual calculada por la vista, buscando el mismo periodo del año anterior; nula en tasas y si falta ese dato) e `iturria`.
+  - **Indicadores:** BPG, Biztanleria, BPG biztanleko, Langabezia-tasa, Gazteen langabezia-tasa, KPI indizea, Inflazio-tasa (KPI) e Inflazio-tasa (KPIH).
+  - **Tasas de inflación:** derivadas del índice. Con `aldia` anual, la tasa de diciembre; con `aldia` mensual, la interanual de ese mes.
+  - **Langabezia-tasa:** un solo nombre; el periodo decide la fuente (anual, Eurostat; trimestral, BJA del INE).
 
 ### Importación
 
@@ -135,30 +139,31 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
 ### Configuración del LLM (medida en pruebas)
 
 - `reasoning_effort="low"`.
+- **Lo que se puede decidir con código no se le explica al modelo:** antes de la llamada, Python sustituye en la pregunta (euskera, castellano e inglés) los meses, las zonas, los indicadores y el tipo de zona por los valores exactos de la vista, y decide si toca KPI o KPIH y la frecuencia (`rag_galdera.py`).
 - **Prompt propio** que pide solo el SQL. El prompt por defecto de LlamaIndex hace que el modelo invente un resultado y una respuesta, y eso gasta tokens.
 - **Respuesta resumida**, sin copiar las filas del resultado.
 - **Fórmulas fijas, calculadas en la vista** (variación interanual, tasa de inflación): el modelo lee el valor, no lo calcula. El único cálculo que hace es la inflación acumulada, a partir del índice.
-- **Ejemplos de SQL en el contexto** para los cálculos que quedan (p. ej. inflación acumulada). Sin ellos, el modelo falla.
-- **Nombres sin ambigüedad:** un solo nombre por concepto en la vista; lo que distingue el dato anual del mensual es el formato de `aldia`. El contexto incluye cómo se escriben los meses en la pregunta (p. ej. «urria», «urrian» = `-10`).
+- **Ejemplos de SQL en el contexto**, pocos, para los tipos de pregunta en los que el modelo falla (inflación acumulada, comparaciones, rankings, crecimiento, series). Usan zonas y fechas distintas de las preguntas de prueba.
+- **Nombres sin ambigüedad:** un solo nombre por concepto en la vista; lo que distingue el dato anual del mensual es el formato de `aldia`.
 - **El contexto se pasa con `context_query_kwargs`.** `NLSQLTableQueryEngine` no tiene parámetro `context_str`: si se pasa, lo ignora sin dar error.
 - **Sin `LIMIT` de filas:** ahorra poco y corta la serie sin avisar. Las series traen `aldia` y `ORDER BY aldia`.
-- **Número y periodo escritos por Python:** si el resultado es una sola fila, el valor y el periodo de la respuesta los escribe el código (el periodo, en el idioma de la interfaz, p. ej. «2024ko urria»), y el modelo no los redacta. Con varias filas, el modelo resume y remite al Explorador para ver la serie.
+- **Respuestas de hasta 10 filas escritas por Python**, sin segunda llamada al LLM, con el periodo en el idioma de la interfaz (p. ej. «2024ko urria»). Con más filas, el modelo resume y remite al Explorador; con más de 300, no se le envían y se remite directamente al Explorador. La fuente la añade siempre el código.
 - Si el indicador no está en la vista, remite al catálogo de indicadores de DatuGune, nunca a herramientas externas.
 
 ### Seguridad
 
 1. `include_tables=["rag_datuak"]`: lista blanca **programática**, no por prompt.
-2. **Usuario de base de datos de solo lectura** (`SELECT` solo sobre la vista) con su propia URL de conexión.
+2. **Usuario de base de datos de solo lectura** (`SELECT` y `SHOW VIEW` solo sobre la vista) con su propia URL de conexión (`RAG_DB_URL`). Se crea a mano, una vez por instalación (README).
 3. Los errores **no** se devuelven al cliente (para no filtrar el esquema); se registran en el servidor. No devolver `str(e)`.
-4. Longitud máxima de la pregunta y límite de consultas por estudiante y día (throttling de DRF).
+4. Longitud máxima de la pregunta (300 caracteres) y límite de preguntas por estudiante y día (5 por defecto, editable en `Ezarpenak`): throttling de DRF que cuenta las de hoy en `TxatKontsulta`. El administrador no tiene límite.
 5. El SQL **no** se muestra al estudiante: se guarda en `TxatKontsulta` y se ve en el Panel de control (últimas consultas y chat de prueba).
 
 ### Cuota de Groq
 
-- **Plan gratuito:** límites por día y por minuto. Cada pregunta hace unas 2 llamadas al LLM.
-- **Medido:** entre 1.800 y 2.000 tokens por pregunta, de los que entre 870 y 1.200 son prompt fijo (cada indicador más en la vista suma ~40, cada ejemplo de SQL ~80 y cada fila del resultado ~9). Da para unas 100 preguntas al día (200K tokens/día) y unas 4 por minuto (8K tokens/minuto): manda el límite de tokens, no el de peticiones. Las preguntas del chat de prueba del Panel de control cuentan en la misma cuota.
+- **Plan gratuito:** 100 peticiones al día, 200K tokens al día y 8K por minuto (medido el 30/12/2026; Groq los cambia, y los vigentes están en su consola). Manda el límite de peticiones: una por pregunta, o dos si el resultado tiene más de 10 filas.
+- Las preguntas del chat de prueba del Panel de control cuentan en la misma cuota.
 - La vista `rag_datuak` incluye pocos indicadores para que el prompt sea corto. Los gráficos pueden tener más. Si preguntan por un indicador que no está en la vista, el chatbot remite al menú de indicadores.
-- **Desarrollo:** modo simulado del LLM (`RAG_MODO=mock` con `MockLLM`). **Las pruebas automáticas y los agentes de IA nunca llaman a Groq.** Las pruebas reales las hace el autor, a mano.
+- **Desarrollo:** modo simulado del LLM (`RAG_MODO=mock`, con una subclase de `MockLLM` que devuelve un SQL fijo). **Las pruebas automáticas y los agentes de IA nunca llaman a Groq.** Las pruebas reales las hace el autor, a mano.
 
 ## 6. Tecnologías
 
