@@ -1,27 +1,26 @@
-import { useEffect, useState } from 'react'
-import { osasunaLortu } from './api.js'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import BabestutakoIbilbidea from './components/BabestutakoIbilbidea.jsx'
+import Egitura from './components/Egitura.jsx'
+import { SaioaProvider } from './hooks/useSaioa.jsx'
+import DatueiBuruzPage from './pages/DatueiBuruzPage.jsx'
+import HasieraPage from './pages/HasieraPage.jsx'
+import SaioaHasiPage from './pages/SaioaHasiPage.jsx'
 
-// Behin-behineko orria: app2 martxan dagoela eta app1-ekin hitz egiten duela egiaztatzeko
 export default function App() {
-  const [osasuna, setOsasuna] = useState(null)
-  const [errorea, setErrorea] = useState(false)
-
-  useEffect(() => {
-    osasunaLortu()
-      .then(setOsasuna)
-      .catch(() => setErrorea(true))
-  }, [])
-
   return (
-    <main>
-      <h1>DatuGune</h1>
-      <p>Datu sozioekonomikoak, toki bakarrean.</p>
-      {errorea && <p>Ezin da APIarekin konektatu.</p>}
-      {osasuna && (
-        <p>
-          APIa: {osasuna.egoera} · Datu-basea: {osasuna.datu_basea}
-        </p>
-      )}
-    </main>
+    <SaioaProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/saioa-hasi" element={<SaioaHasiPage />} />
+          <Route element={<BabestutakoIbilbidea />}>
+            <Route element={<Egitura />}>
+              <Route index element={<HasieraPage />} />
+              <Route path="/datuei-buruz" element={<DatueiBuruzPage />} />
+            </Route>
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </SaioaProvider>
   )
 }

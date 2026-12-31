@@ -173,7 +173,10 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
   - React (web, responsive), React-Bootstrap, `fetch` y promesas.
   - Chart.js con `react-chartjs-2` (incluidos los gráficos de dos ejes).
   - `react-i18next`: el MVP solo en euskera, pero todos los textos de la interfaz con `t()` desde el principio.
-  - Las llamadas a la API van en un **módulo separado** de los componentes.
+  - Rutas con `react-router` 7 (modo declarativo). Sin sesión, solo se ve la página de inicio de sesión.
+  - Las llamadas a la API van en un **módulo separado** de los componentes (`api/`): `client.js` es el único sitio con `fetch`, añade el token y convierte los fallos en `ApiErrorea`, con el código HTTP.
+  - **Token en `sessionStorage`:** la sesión se mantiene al recargar y se borra al cerrar la pestaña (los tokens no caducan). Si la API responde 401, el cliente borra el token y vuelve al inicio de sesión.
+  - Tests del módulo de API con Vitest, sin red (`npm test`).
   - Las **transformaciones** (variación interanual, variación respecto al periodo anterior, base 100 e inflación acumulada) se calculan en **app1** y la API las devuelve ya hechas. app2 solo pide, recibe y muestra los datos: no transforma los datos, solo reorganiza la lista plana que devuelve la API en una estructura indexada por indicador, zona y periodo, para el gráfico y la tabla. Así la lógica no se duplica en la app móvil.
 - **Base de datos:** MySQL.
 - **Despliegue:** Docker Compose, Apache + mod_wsgi (app1), Apache + `mod_proxy` (app2). HTTPS con certificado autofirmado (`mod_ssl`): opcional en el Apache de app2; en producción, también en app1 para el tramo app2 → app1.
