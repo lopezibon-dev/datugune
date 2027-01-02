@@ -8,7 +8,7 @@ DatuGunek bi aplikazio ditu, Docker Compose bidez: **app1** (Django: ereduak, ze
 
 ![Arkitektura: garapena](irudiak/arkitektura-DatuGune-v2-garapena.png)
 
-Garapenean dena Docker Compose bidez exekutatzen da: app1, app2 eta MySQL edukiontzi bereizietan, eta hileko programatutako zeregina (`eguneratu_datuak`). app1ek Eurostat eta INE APIetatik deskargatzen ditu datuak eta Groq erabiltzen du txatbotarentzat (garapenean, LLMaren simulazio-moduan).
+Garapenean dena Docker Compose bidez exekutatzen da: app1, app2 eta MySQL edukiontzi bereizietan. Hileko programatutako zeregina zerbitzariaren cron-ean instalatzen da, eta `eguneratu_datuak` exekutatzen du app1 edukiontzian. Garapenean ez da programatzen: komandoa eskuz exekutatzen da. app1ek Eurostat eta INE APIetatik deskargatzen ditu datuak eta Groq erabiltzen du txatbotarentzat (garapenean, LLMaren simulazio-moduan).
 
 ### Ekoizpena
 
@@ -23,6 +23,38 @@ Ekoizpenean app1 eta app2 zerbitzari bereizietan egon daitezke, Internet tartean
 ![Geruzak: app1](irudiak/geruzak-app1.png)
 
 Django MVT da, kontzeptuz MVC: Kontrolatzailea = ikuspegiak (views); Bista = HTML plantillak eta JSON serializers; Eredua = zerbitzuak + ORMa. Sarrera guztiek (Django admin, Kontrol-panela, REST APIa eta `eguneratu_datuak` komandoa) zerbitzu-geruza bera erabiltzen dute, eta logika ez dago ez ikuspegietan ez administrazioan. Inportazio-zerbitzuak `DatuIturria` interfazearen bidez lan egiten du, iturri bakoitzeko adaptatzaile batekin, eta txatbotak `rag_datuak` bista bakarrik ikusten du.
+
+#### Karpetak eta geruzak
+
+app1ek Django aplikazio bakarra du, `datuak`. Karpetek Django-ren ohiko egitura jarraitzen dute; taulak karpeta bakoitza zein geruzatakoa den adierazten du.
+
+```
+app1/
+├── konfigurazioa/
+└── datuak/
+    ├── admin.py, forms.py      Aurkezpena
+    ├── views.py, templates/, static/    Aurkezpena (Kontrol-panela)
+    ├── api/                    Aurkezpena
+    ├── management/commands/    Aurkezpena
+    ├── zerbitzuak/             Zerbitzu-geruza
+    ├── iturriak/               Iturrien adaptatzaileak
+    ├── models.py               Datu-geruza
+    ├── migrations/             Datu-geruza
+    ├── fixtures/               Datu-geruza
+    └── tests/
+```
+
+| Geruza | Karpetak | Zertarako |
+| --- | --- | --- |
+| Aurkezpena | `admin.py`, `forms.py`, `views.py`, `templates/`, `static/`, `api/`, `management/commands/` | Eskaerak jaso, zerbitzuei deitu eta erantzuna itzuli. |
+| Zerbitzu-geruza | `zerbitzuak/` | Negozio-logika: inportazioa, kalkuluak, eraldaketak eta txata. |
+| Iturrien adaptatzaileak | `iturriak/` | Eurostat eta INE APIei deitu, eta erantzuna formatu komunera bihurtu. |
+| Datu-geruza | `models.py`, `migrations/`, `fixtures/` | Ereduak, taulen bertsioak eta hasierako katalogoa. |
+| Geruzetatik kanpo | `konfigurazioa/`, `tests/` | Proiektuaren ezarpenak eta test automatikoak. |
+
+- `templates/` eta `api/` paper bera dute: sistematik kanpora bidaltzen den eduki dinamikoa sortzen dute. Lehenengoak HTMLa sortzen du administratzailearen nabigatzailearentzat; bigarrenak, JSONa app2rentzat eta aplikazio mugikorrarentzat.
+- `management/commands/` ere sarrera bat da: cron-ek komandoa abiarazten du, eta komandoak zerbitzuari deitzen dio.
+- Deiak goitik behera doaz beti: aurkezpenak zerbitzuei deitzen die, eta zerbitzuek ereduak eta adaptatzaileak erabiltzen dituzte.
 
 ### Bezeroak (weba eta mugikorra)
 

@@ -9,7 +9,7 @@ Ereduaren erdigunea `Balioa` da: adierazle, lurralde eta aldi bakoitzeko balio b
 Oharrak:
 
 - `kodea`: barneko identifikatzaile egonkor eta irakurgarria, kodeak eta hasierako datuek erabiltzen dutena (adib. `ES21` lurraldea, `eurostat` iturria, `bpg` adierazlea); `izena` pertsonentzat da. Bakarra da (UQ) `Kontzeptua`, `Adierazlea`, `Iturria` eta `Lurraldea` entitateetan. Lurraldeen kodeak NUTS kodeak dira, eta iturri bakoitzaren egokitzaileak bere formatura itzultzen ditu.
-- `Adierazlea.dataset_kodea`: datu-multzoaren kodea iturrian (adib. Eurostaten `prc_hicp_midx`).
+- `Adierazlea.dataset_kodea`: datu-multzoaren kodea iturrian (adib. Eurostaten `prc_hicp_minr`).
 - `Adierazlea.iragazkiak` (JSON): datu-multzoa serie bakar batera mugatzen duten dimentsioak (adina, sexua, unitatea…), iturriaren kodeekin. Egokitzaileak bakarrik irakurtzen ditu.
 - `Adierazlea.mota`: adierazle-mota (`maila`, `indizea` edo `tasa`); zein eraldaketa onartzen dituen erabakitzen du (ikus [Arauak](#arauak)).
 - `Adierazlea.kalkulua`: nulua, adierazlea iturritik deskargatzen bada; bestela, kalkulatzen duen kode-funtzioaren izena (adib. `bpg_biztanleko`, `urteko_batez_bestekoa`). Kalkulatu bat deskargatutako adierazleetatik bakarrik ateratzen da, inoiz ez beste kalkulatu batetik.
@@ -98,6 +98,10 @@ erDiagram
         float erantzun_denbora
         datetime data
     }
+    Ezarpenak {
+        int id PK
+        int txat_eguneko_muga
+    }
     Erabiltzailea {
         int id PK
         string username
@@ -116,7 +120,7 @@ erDiagram
 
 ## Entitateak
 
-Hamar entitate daude: lau datuetarako, bat kalkulatuen jatorrietarako, bat iturrietarako, bi erregistroetarako, eta Django-ren erabiltzailea bere tokenarekin.
+Hamaika entitate daude: lau datuetarako, bat kalkulatuen jatorrietarako, bat iturrietarako, bi erregistroetarako, bat ezarpenetarako, eta Django-ren erabiltzailea bere tokenarekin.
 
 | Entitatea | Zertarako | Eremu nagusiak |
 | --- | --- | --- |
@@ -128,10 +132,27 @@ Hamar entitate daude: lau datuetarako, bat kalkulatuen jatorrietarako, bat iturr
 | `AdierazleJatorria` | Adierazle kalkulatu bakoitza bere jatorrizko adierazleekin lotzen du. | `id`, `kalkulatua_id` (FK), `jatorria_id` (FK) |
 | `Inportazioa` | Inportazioen historia. | `id`, `data`, `iturria_id` (FK), `modua` (inkrementala / osoa), `egoera`, `errenkada_kopurua` |
 | `TxatKontsulta` | Txataren erregistroa; SQLa Kontrol-panelean bakarrik ikusten da, azken kontsultak `data`-ren arabera ordenatuta. | `id`, `erabiltzailea_id` (FK), `galdera`, `sql_kodea`, `emaitza`, `erantzun_denbora`, `data` |
+| `Ezarpenak` | app1-en ezarpenak, administratzaileak alda ditzakeenak: zutabe bat ezarpen bakoitzeko. Errenkada bakarra du, eta ez du erlaziorik. | `id`, `txat_eguneko_muga` |
 | `Erabiltzailea` eta `Token` | Django-ren erabiltzaileak eta DRF-ren tokenak (ikus Oharrak). Rola: `is_staff` = administratzailea (app1); gainerakoak ikasleak (app2 eta mugikorra). | `id`, `username`, `password`, `is_staff`, `is_active` · `key`, `erabiltzailea_id` (FK), `created` |
 
 - `adina` eta `sexua` DatuGune-ren etiketak dira, iturri guztientzat berdinak (lehenetsia: Guztira). Iturri bakoitzaren kodeak `iragazkiak` JSONean daude, eta egokitzaileak bakarrik irakurtzen ditu.
 - `aldia` testua da: `2026` (urtekoa), `2026-Q4` (hiruhilekoa) edo `2026-11` (hilekoa). Ez dago data-zutaberik.
+
+## `rag_datuak` bista
+
+Txatbotak ikusten duen bakarra. Migrazio batek sortzen du, eta ez du daturik gordetzen: `Balioa`-tik kalkulatzen da kontsulta bakoitzean. LLMak balioak irakurri besterik ez du egiten; formula finkoak bistak kalkulatzen ditu.
+
+| Zutabea | Edukia |
+| --- | --- |
+| `adierazlea` | Bistako izena: BPG, Biztanleria, BPG biztanleko, Langabezia-tasa, Gazteen langabezia-tasa, KPI indizea, Inflazio-tasa (KPI) edo Inflazio-tasa (KPIH) |
+| `unitatea`, `maiztasuna` | Katalogokoak; inflazio-tasetan, % |
+| `lurraldea`, `lurralde_mota` | Izena eta mota (`eb`, `herrialdea` edo `erkidegoa`) |
+| `aldia`, `balioa` | `Balioa`-koak |
+| `urte_arteko_aldaketa_pct` | Aurreko urteko aldi berarekiko aldaketa (%). NULL tasetan, eta aurreko urteko datua falta denean |
+| `iturria` | Eurostat, INE edo INE (BJA) |
+
+- **Inflazio-tasa:** indizearen urte arteko aldaketa. `aldia` hilabetea bada, hilabete horretakoa; urtea bada, abendukoa.
+- **Langabezia-tasa:** izen bakarra, eta aldiak erabakitzen du iturria. Urtekoa Eurostatena da (lurralde guztiak); hiruhilekoa, INEren BJA (Espainia eta erkidegoak).
 
 ## Erlazioak
 
@@ -156,10 +177,10 @@ Erlazio guztiak 1:N dira, erabiltzailea eta tokena izan ezik (1:1).
 Ereduak arau hauek betetzen ditu; batzuk datu-basean daude (UQ, FK) eta beste batzuk zerbitzu-geruzan.
 
 1. **Balio bakarra:** `Balioa`-n (adierazlea, lurraldea, aldia) bakarra da. Inportazioa idenpotentea da: update/insert bidez (`INSERT … ON DUPLICATE KEY UPDATE`), eta `Balioa` ez da inoiz husten.
-2. **Bi faseko inportazioa:** lehenik iturrietatik deskargatzen da; gero, kalkulatuak kalkulatu eta gordetzen dira. Transakzio bat iturri bakoitzeko: iturri batek huts egiten badu, besteenak gordetzen dira.
+2. **Bi faseko inportazioa:** lehenik iturrietatik deskargatzen da; gero, kalkulatuak kalkulatu eta gordetzen dira. Transakzio bat iturri bakoitzeko: iturri batek huts egiten badu, besteenak gordetzen dira. Kalkulatuak beren iturriaren transakzioaren amaieran gordetzen dira.
 3. **Kalkulatuen jatorria:** kalkulatu bat adierazle deskargatuetatik bakarrik kalkulatzen da, inoiz ez beste kalkulatu batetik. `AdierazleJatorria` `kalkulua` nulua ez duten adierazleentzat bakarrik erabiltzen da.
 4. **Kalkulatuak (MVP):** BPG biztanleko = BPG / biztanleria. BJA urtekoa = lau hiruhilekoen batez bestekoa, urte osoekin bakarrik.
 5. **Konparazioa:** grafiko batean edozein adierazle eta lurralde konbina daiteke; baldintza bakarra maiztasun bera izatea da. Adierazle bakoitzak bere lurralde-hautaketa du. Interfazearen araua da, ez datu-basearena.
 6. **Txatbota:** `rag_datuak` SQL bista laua da (ez entitatea), eta txatbotak ikusten duen bakarra. Irakurtzeko soilik den erabiltzaile batek atzitzen du.
 
-**Eraldaketak `mota`-ren arabera.** `maila` (BPG, biztanleria): urte arteko aldakuntza, aurreko aldiarekiko aldakuntza eta 100 oinarria. `indizea` (KPI, KPIH): horiek, gehi inflazio metatua eta inflazio-aldea. `tasa` (langabezia, zorra): urte arteko eta aurreko aldiarekiko aldakuntza, puntuetan; 100 oinarririk gabe. APIak balioztatzen du (400 baimenduta ez badago); app2k baimendutakoak bakarrik eskaintzen ditu.
+**Eraldaketak `mota`-ren arabera.** `maila` (BPG, biztanleria): urte arteko aldakuntza, aurreko aldiarekiko aldakuntza eta 100 oinarria. `indizea` (KPI, KPIH, etxebizitzaren prezioa): horiek, gehi inflazio metatua. `tasa` (langabezia, zorra): urte arteko eta aurreko aldiarekiko aldakuntza, puntuetan; 100 oinarririk gabe. APIak balioztatzen du (400 baimenduta ez badago); app2k baimendutakoak bakarrik eskaintzen ditu.

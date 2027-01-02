@@ -1,0 +1,100 @@
+{
+  "goiburua": "Datu sozioekonomikoak, toki bakarrean.",
+  "kargatzen": "Kargatzen…",
+  "menua": {
+    "izena": "Menu nagusia",
+    "hasiera": "Hasiera",
+    "datueiBuruz": "Datuei buruz",
+    "saioaItxi": "Saioa itxi"
+  },
+  "saioa": {
+    "emaila": "Emaila",
+    "pasahitza": "Pasahitza",
+    "hasi": "Saioa hasi",
+    "datuOkerrak": "Emaila edo pasahitza ez da zuzena, edo kontua desaktibatuta dago.",
+    "galduta": "Zure saioa amaitu da. Hasi saioa berriro."
+  },
+  "erroreak": {
+    "konexioa": "Ezin izan da zerbitzariarekin konektatu. Saiatu berriro geroago."
+  },
+  "hasiera": {
+    "izenburua": "Hasiera",
+    "katalogoa": "Katalogoan {{kopurua}} adierazle daude."
+  },
+  "datueiBuruz": {
+    "izenburua": "Datuei buruz",
+    "sarrera": "Orri honek DatuGuneko datuei eta Esploratzaileari buruzko ohiko zalantzak argitzen ditu.",
+    "iturriak": {
+      "izenburua": "Nondik datoz datuak?",
+      "paragrafoak": [
+        "Datu guztiak ofizialak dira. Bi iturri daude: Eurostat, Europar Batasuneko estatistika-bulegoa, eta INE, Espainiako Estatistika Institutu Nazionala.",
+        "Adierazle bakoitzak bere iturria erakusten du. Katalogoan, gainera, azken eguneratzearen data ikus daiteke."
+      ]
+    },
+    "maiztasuna": {
+      "izenburua": "Zergatik ez dira adierazle guztiak data berekoak?",
+      "paragrafoak": [
+        "Adierazle batzuk hilero argitaratzen dira (inflazioa), beste batzuk hiru hilean behin (BJA eta etxebizitzaren prezioa) eta beste batzuk urtean behin (BPG, biztanleria edo zor publikoa).",
+        "Iturri bakoitzak bere egutegia du. Horregatik, azken datua ez da beti aldi berekoa lurralde eta adierazle guztietan."
+      ]
+    },
+    "inflazioa": {
+      "izenburua": "Zer alde dago KPIren eta KPIHren artean?",
+      "paragrafoak": [
+        "Biek prezioen bilakaera neurtzen dute, baina ez dituzte gastu berberak kontuan hartzen. KPIk (kontsumoko prezioen indizea, INE) Espainian bizi direnen gastua hartzen du, herrialde barruan zein kanpoan. KPIHk (kontsumoko prezioen indize harmonizatua, Eurostat) herrialde barruan egiten den etxeko gastu guztia hartzen du, bertakoena zein bisitariena, eta berdin kalkulatzen da EB osoan.",
+        "Euskadi eta Espainia alderatzeko, erabili KPI bi lurraldeetan. Espainia beste herrialde batekin alderatzeko, erabili KPIH bietan.",
+        "Indizea ez da inflazioa. Indizeak prezioak erreferentziako une batekin alderatzen ditu, eta une horrek 100 balio du. Inflazioa indizeak bi dataren artean izan duen aldakuntza da."
+      ]
+    },
+    "langabezia": {
+      "izenburua": "Zergatik daude bi langabezia-tasa?",
+      "paragrafoak": [
+        "INEren tasa Biztanleria Jardueraren Arabera inkestatik (BJA) dator: hiruhilekoa da, eta Espainia eta autonomia-erkidegoak ditu. Eurostatena urtekoa da, eta EBko herrialdeak ere baditu.",
+        "Bi tasak ez datoz zehatz-mehatz bat, maiztasuna eta adin-tarteak desberdinak direlako: INEk 16 urtetik gorakoak hartzen ditu, eta Eurostatek 15 eta 74 urte artekoak."
+      ]
+    },
+    "etxebizitza": {
+      "izenburua": "Etxebizitzaren prezioa eurotan dago?",
+      "paragrafoak": [
+        "Ez. Indize bat da: prezioak zenbat igo edo jaitsi diren erakusten du, ez etxebizitza batek zenbat balio duen.",
+        "INEren indizeak Espainia eta autonomia-erkidegoak ditu, eta Eurostatenak EBko herrialdeak. Eurostatek ez du Greziako daturik ematen."
+      ]
+    },
+    "kalkulatuak": {
+      "izenburua": "Zer esan nahi du «kalkulatua» etiketak?",
+      "paragrafoak": [
+        "Adierazle hori ez dator zuzenean iturritik: DatuGunek kalkulatzen du, datu ofizialetatik abiatuta.",
+        "Bi daude: BPG biztanleko (BPG zati biztanleria) eta BJAren urteko langabezia-tasa (lau hiruhilekoen batez bestekoa, urte osoekin bakarrik)."
+      ]
+    },
+    "eraldaketak": {
+      "izenburua": "Zer egiten dute eraldaketek?",
+      "paragrafoak": [
+        "Urte arteko aldakuntzak aurreko urteko aldi berarekin alderatzen du. Aurreko aldiarekiko aldakuntzak, justu aurreko hilabete, hiruhileko edo urtearekin.",
+        "100 oinarriak aukeratutako tartearen lehen balioa 100 bihurtzen du, hazkundeak errazago alderatzeko. Inflazio metatuak tartearen hasieratik prezioak zenbat aldatu diren erakusten du.",
+        "Tasetan (langabezia, zor publikoa) aldakuntza puntutan ematen da: % 10etik % 12ra igarotzea 2 puntuko igoera da. Horregatik, eraldaketa guztiak ez daude adierazle guztietan."
+      ]
+    },
+    "alderaketak": {
+      "izenburua": "Zein adierazle aldera daitezke Esploratzailean?",
+      "paragrafoak": [
+        "Maiztasun bereko edozein bi adierazle: hilekoa hilekoarekin, hiruhilekoa hiruhilekoarekin eta urtekoa urtekoarekin.",
+        "Bi ardatz erabiltzen direnean, bakoitzak bere eskala du. Bi lerro gurutzatzeak ez du esan nahi balio bera dutenik, eta elkarrekin mugitzeak ez du esan nahi batak bestea eragiten duenik."
+      ]
+    },
+    "hutsuneak": {
+      "izenburua": "Zergatik falta dira datu batzuk?",
+      "paragrafoak": [
+        "Iturriak lurralde edo aldi baterako daturik ematen ez badu, grafikoan hutsune bat ikusten da. DatuGunek ez ditu falta diren balioak asmatzen edo estimatzen.",
+        "Iturriek argitaratutako datuak zuzendu ditzakete. Horregatik, balio bat aldatu egin daiteke eguneratze baten ondoren."
+      ]
+    },
+    "txatbota": {
+      "izenburua": "Nondik ateratzen ditu erantzunak txatbotak?",
+      "paragrafoak": [
+        "DatuGuneko datuetatik bakarrik. Hala ere, galdera gaizki uler dezake: datu garrantzitsuak egiaztatu Esploratzailean.",
+        "Txatbotak ez ditu adierazle guztiak ezagutzen, eta egunean galdera kopuru mugatu bat egin daiteke."
+      ]
+    }
+  }
+}

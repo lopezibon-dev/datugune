@@ -1,0 +1,6 @@
+{% extends "admin/base_site.html" %}
+{# Django-ren txantiloia, itzulpenik ez duen agur-esaldirik gabe #}
+{% load i18n %}
+{% block breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content %}<p><a href="{% url 'admin:index' %}">{% translate "Log in again" %}</a></p>{% endblock %}

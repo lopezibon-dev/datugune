@@ -11,7 +11,7 @@ MVPak 20 erabilera-kasu ditu, hiru aktorerentzat: Ikaslearenak 8, Administratzai
 | Sistema (programatutako zeregina) | nagusia | zerbitzaria (cron) | Hilero, datuak modu inkrementalean eguneratzen ditu. |
 | Eurostat APIa | bigarren mailakoa | kanpoan | Datuak JSON-stat formatuan ematen ditu, gakorik gabe. |
 | INE APIa | bigarren mailakoa | kanpoan | Datuak JSON formatuan ematen ditu, gakorik gabe. |
-| Groq (LLM) | bigarren mailakoa | kanpoan | Txatbotaren galderak SQL bihurtzen ditu eta erantzuna idazten du. |
+| Groq (LLM) | bigarren mailakoa | kanpoan | Txatbotaren galderak SQL bihurtzen ditu. |
 
 ## Erabilera-kasuen zerrenda
 
@@ -33,7 +33,7 @@ Ikaslearen kasu guztiak bi bezeroetan daude (weba eta mugikorra), konexiorik gab
 | EK-12 | Adierazleen katalogoa kudeatu (kontzeptuak, adierazleak, iturriak) | Administratzailea | app1 | — |
 | EK-13 | Lurraldeak kudeatu | Administratzailea | app1 | — |
 | EK-14 | Kontrol-panela ikusi (azken inportazioa eta txatbotaren azken kontsultak, SQLarekin) | Administratzailea | app1 | — |
-| EK-15 | Datuak orain eguneratu («Eguneratu orain») | Administratzailea | app1 | EK-18 barne hartzen du (include) |
+| EK-15 | Datuak eskuz eguneratu: inkrementala («Eguneratu orain») edo karga osoa («Kargatu datu guztiak») | Administratzailea | app1 | EK-18 barne hartzen du (include) |
 | EK-16 | Inportazioen historia kontsultatu | Administratzailea | app1 | — |
 | EK-17 | Datuak hilero eguneratu | Sistema | zerbitzaria | EK-18 barne hartzen du (include) |
 | EK-18 | Datuak inportatu (inkrementala edo osoa) | Administratzailea, Sistema (+ Eurostat, INE) | app1 | — |
@@ -46,7 +46,7 @@ Ikaslearen kasu guztiak bi bezeroetan daude (weba eta mugikorra), konexiorik gab
 
 ## Erabilera-kasu nagusien deskribapena
 
-Lau kasu deskribatzen dira xehe: sarbidea, esploratzailea, txatbota eta inportazioa. Gainerakoak zerrendako lerroarekin ulertzen dira.
+Bost kasu deskribatzen dira xehe: sarbidea, esploratzailea, txatbota, katalogoa eta inportazioa. Gainerakoak zerrendako lerroarekin ulertzen dira.
 
 ### EK-01 Saioa hasi
 
@@ -83,23 +83,34 @@ Lau kasu deskribatzen dira xehe: sarbidea, esploratzailea, txatbota eta inportaz
 - **Aurrebaldintza:** saioa irekita eta eguneko muga gainditu gabe.
 - **Fluxu nagusia:**
   1. Ikasleak galdera idazten du hizkuntza naturalean.
-  2. app1ek SQL bihurtzen du LLMarekin, `rag_datuak` bistaren gainean.
-  3. SQLa irakurtzeko soilik den erabiltzaile batekin exekutatzen da.
-  4. app1ek erantzun laburra itzultzen du, interfazearen hizkuntzan.
+  2. app1ek galderako izenak eta aldiak bistakoekin ordezten ditu, eta SQL bihurtzen du LLMarekin, `rag_datuak` bistaren gainean.
+  3. app1ek SQLa egiaztatzen du (izenak, urteak, maiztasuna) eta irakurtzeko soilik den erabiltzaile batekin exekutatzen du. Huts eginez gero, LLMari behin eskatzen dio zuzentzeko.
+  4. app1ek erantzun laburra itzultzen du, interfazearen hizkuntzan eta iturriarekin. Kodeak idazten du beti: 12 errenkada edo gutxiago, edo aldi bakarreko zerrenda bat, osorik; serie luzeagoetan, lehen eta azken balioa, minimoa eta maximoa.
   5. Galdera, SQLa, emaitza eta denbora `TxatKontsulta`-n gordetzen dira.
 - **Fluxu alternatiboak:**
   - Eguneko muga gaindituta edo galdera luzeegia: mezua, LLMari deitu gabe.
-  - Adierazlea ez dago bistan: katalogora bideratzen du.
+  - Adierazlea ez dago bistan: katalogora bideratzen du. Sexua, zor publikoa, etxebizitza edo Espainiatik kanpoko inflazio metatua eskatuz gero, LLMari deitu gabe.
   - Errorea (SQL baliogabea, Groq ez dago erabilgarri): mezu orokorra; xehetasuna zerbitzarian erregistratzen da.
-  - Errenkada asko: laburpena eta Esploratzailerako esteka.
+  - Errenkada asko: laburpena eta Esploratzailea erabiltzeko gomendioa.
+
+### EK-12 Adierazleen katalogoa kudeatu
+
+- **Aktorea:** Administratzailea.
+- **Fluxu nagusia (adierazle berri bat gehitu):**
+  1. Kontzeptua sortzen du, berria bada.
+  2. Adierazlea sortzen du.
+  3. Karga osoa exekutatzen du (EK-15), balioak `Balioa` taulara iristeko.
+- **Oharra:** lurralde bat gehitzean (EK-13) edo adierazle baten dataseta edo iragazkiak aldatzean ere karga osoa behar da.
 
 ### EK-18 Datuak inportatu
 
-- **Aktorea:** Administratzailea (EK-15, edo karga osoa komando bidez) edo Sistema (EK-17); bigarren mailakoak: Eurostat eta INE.
+- **Aktorea:** Administratzailea (EK-15, Kontrol-paneletik edo komando bidez) edo Sistema (EK-17); bigarren mailakoak: Eurostat eta INE.
 - **Fluxu nagusia:**
-  1. `eguneratu_datuak` komandoa abiatzen da, modu inkrementalean (azken 2-3 urteak) edo osoan (20 urte).
+  1. Inportazioa abiatzen da, modu inkrementalean (uneko urtea eta aurreko hirurak) edo osoan (20 urte).
   2. Adierazle bakoitzeko, bere iturriaren adaptatzaileak datuak deskargatzen ditu, lurraldearen eta aldiaren arabera iragazita.
   3. Errenkada komunetara bihurtzen dira eta update/insert bidez gordetzen dira, transakzio batean.
   4. Bigarren fasean, adierazle kalkulatuak kalkulatu eta gordetzen dira.
   5. Inportazioa `Inportazioa`-n erregistratzen da (data, iturria, modua, egoera, errenkada kopurua).
-- **Fluxu alternatiboa:** iturri batek huts egiten du → haren transakzioa atzera botatzen da, egoera «errorea» gisa erregistratzen da, eta lehendik zeuden datuak bere horretan geratzen dira.
+- **Fluxu alternatiboak:**
+  - Iturri batek huts egiten du: haren transakzioa atzera botatzen da, egoera «errorea» gisa erregistratzen da, eta lehendik zeuden datuak bere horretan geratzen dira.
+  - Modu inkrementalean, baliorik gabeko adierazleak ez dira deskargatzen: abisua ematen da, karga osoa behar dutela adieraziz. `Balioa` hutsik badago, ez da ezer inportatzen.
