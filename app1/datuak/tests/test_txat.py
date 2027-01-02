@@ -15,7 +15,7 @@ from sqlalchemy import URL
 from datuak.models import Adierazlea, Ezarpenak, Lurraldea, TxatKontsulta
 from datuak.zerbitzuak import rag
 from datuak.zerbitzuak.aldiak import aldia_testuz
-from datuak.zerbitzuak.rag_galdera import LURRALDEAK, prestatu
+from datuak.zerbitzuak.rag_galdera import LURRALDEAK, adierazlea_ezaguna, ez_dago, prestatu
 from datuak.zerbitzuak.txat import GALDERAREN_LUZERA
 
 from .factories import (
@@ -137,20 +137,62 @@ class RagTest(TxatTestCase):
             "2024ko urria: 102,93 indizea (urte arteko aldaketa: % 2,93); 2024ko azaroa: 103 indizea. Iturria: INE.",
         )
 
-    def test_errenkada_asko_llmak_laburtzen_ditu(self):
+    def test_serie_luzeak_kodeak_laburtzen_ditu(self):
         with patch.object(rag, "KODEAREN_ERRENKADAK", 2):
             emaitza = self.galdetu(f"SELECT {ZUTABEAK} FROM rag_datuak WHERE adierazlea = 'KPI indizea' ORDER BY aldia")
-        self.assertEqual(emaitza.erantzuna, "Erantzun simulatua. Iturria: INE.")
+        self.assertEqual(
+            emaitza.erantzuna,
+            "KPI indizea, Espainia: lehena, 100 indizea (2023ko urria); azkena, 103 indizea (2024ko azaroa); "
+            "txikiena, 100 indizea (2023ko urria); handiena, 103 indizea (2024ko azaroa). "
+            "Serie osoa ikusteko, erabili Esploratzailea. Iturria: INE.",
+        )
         self.assertEqual(len(emaitza.errenkadak), 3)
 
-    def test_llmaren_taulak_errepikatutakoa_behin_du(self):
-        errenkadak = self.galdetu(
-            f"SELECT {ZUTABEAK} FROM rag_datuak WHERE adierazlea = 'KPI indizea' ORDER BY aldia"
-        ).errenkadak
+    def test_aldi_bakarreko_zerrenda_osorik_idazten_da(self):
+        for izena in ("Euskadi", "Galizia", "Madril"):
+            BalioaFactory(
+                adierazlea=Adierazlea.objects.get(kodea="kpi"), lurraldea=LurraldeaFactory(izena=izena),
+                aldia="2024-11", balioa=101,
+            )
+        with patch.object(rag, "KODEAREN_ERRENKADAK", 2):
+            emaitza = self.galdetu(f"SELECT {ZUTABEAK} FROM rag_datuak WHERE aldia = '2024-11' AND balioa > 100")
+        for izena in ("Espainia", "Euskadi", "Galizia", "Madril"):
+            self.assertIn(izena, emaitza.erantzuna)
+
+    def test_bi_aldiren_arteko_aldaketak_izen_finkoa_du(self):
+        """LLMak nahi duen izena jartzen dio zutabeari: erantzunean ez da ikusten."""
+        aldia = {"lurraldea": "Irlanda", "aldia_inicio": "2014", "aldia_amaitu": "2024", "hazi_pct": 180.56}
         self.assertEqual(
-            rag._taula_testuz(errenkadak).splitlines()[:4],
-            ["adierazlea: KPI indizea", "lurraldea: Espainia", "aldia | balioa", "2023ko urria | 100 indizea"],
+            rag._idatzi([aldia], "... WHERE a.adierazlea = 'BPG'"), "Irlanda, 2014 – 2024: BPG aldaketa: % 180,56."
         )
+        self.assertIn("inflazio metatua: % 180,56", rag._idatzi([aldia], "... WHERE a.adierazlea = 'KPI indizea'"))
+
+    def test_bistan_ez_dagoena_llmari_deitu_gabe(self):
+        with patch.object(rag, "sortu_llm") as sortu_llm:
+            for galdera in ("¿Cuál es la deuda pública de Italia?", "emakumeen langabezia-tasa"):
+                self.assertEqual(rag.galdetu(galdera).erantzuna, rag.DATURIK_EZ)
+        sortu_llm.assert_not_called()
+
+    def test_huts_egindako_sqla_behin_zuzentzen_da(self):
+        ona = f"SELECT {ZUTABEAK} FROM rag_datuak WHERE adierazlea = 'KPI indizea' AND aldia = '2024-11'"
+        txarrak = (
+            "SELECT zutabea FROM rag_datuak",
+            "SELECT 1; SELECT 2",
+            "SELECT b.balioa / a.balioa FROM rag_datuak a JOIN rag_datuak b WHERE a.adierazlea = 'Inflazio-tasa (KPI)'",
+        )
+        for txarra in txarrak:
+            with self.subTest(txarra=txarra), patch.object(rag, "_sortu_sql", side_effect=[txarra, ona]) as sortu_sql:
+                emaitza = rag.galdetu("Galdera?", rag.LlmSimulatua())
+                self.assertEqual(emaitza.sql, ona)
+                self.assertIn(txarra, sortu_sql.call_args.args[0])
+
+    def test_sqlak_galderako_izenak_izan_behar_ditu(self):
+        prestatua = "'Langabezia-tasa' 'Espainia' 2024\nIragazkia: maiztasuna = 'urtekoa'"
+        osoa = "adierazlea = 'Langabezia-tasa' AND lurraldea = 'Espainia' AND aldia >= '2024' AND maiztasuna = 'urtekoa'"
+        rag._egiaztatu_izenak(osoa, prestatua)
+        for hitza in ("Langabezia-tasa", "Espainia", "2024", "maiztasuna = 'urtekoa'"):
+            with self.subTest(hitza=hitza), self.assertRaisesMessage(ValueError, hitza):
+                rag._egiaztatu_izenak(osoa.replace(hitza, ""), prestatua)
 
     def test_daturik_ez(self):
         hutsik = f"SELECT {ZUTABEAK} FROM rag_datuak WHERE lurraldea = 'Atlantis'"
@@ -330,7 +372,7 @@ class GalderaPrestatuTest(TestCase):
         }.items():
             self.assertIn(oharra, prestatu(galdera))
         hiruhilekoa = prestatu("Euskadiko langabezia-tasa 2024ko laugarren hiruhilekoan")
-        self.assertNotIn("maiztasuna", hiruhilekoa)
+        self.assertIn("maiztasuna = 'hiruhilekoa'", hiruhilekoa)
         self.assertIn("bi aldiren artean", prestatu("Zenbat hazi zen Italiako biztanleria 2020tik 2025era?"))
         self.assertIn("maiztasuna = 'urtekoa'", prestatu("¿En qué año fue más alto el paro en Andalucía?"))
 
@@ -366,3 +408,69 @@ class GalderaPrestatuTest(TestCase):
                         "el paro en Navarra en los últimos años", "Nola aldatu da langabezia Nafarroan?"):
             with self.subTest(galdera=galdera):
                 self.assertNotIn("LIMIT", prestatu(galdera))
+
+    def test_sinonimoak(self):
+        for galdera, espero in {
+            "¿Cuántos habitantes tiene Aragón?": "'Biztanleria'",
+            "Zenbat biztanle ditu Errioxak?": "'Biztanleria'",
+            "Is Spain richer than Italy?": "'BPG biztanleko'",
+            "¿Qué comunidad tiene más paro?": "lurralde_mota = 'erkidegoa'",
+            "¿Qué comunidades tienen menos paro?": "lurralde_mota = 'erkidegoa'",
+        }.items():
+            with self.subTest(galdera=galdera):
+                self.assertIn(espero, prestatu(galdera).splitlines()[0])
+        self.assertNotIn("lurralde_mota", prestatu("el paro en la Comunidad Valenciana"))
+
+    def test_metatua_urteekin_bakarrik(self):
+        for galdera, aldiak in {
+            "¿Cuánto ha subido el IPC en Aragón de 2020 a 2024?": ("a.aldia = '2020-01'", "aldia <= '2024-12'"),
+            "Zenbat igo da bizitzaren kostua Galizian 2015etik?": ("a.aldia = '2015-01'", "MAX(aldia)"),
+        }.items():
+            with self.subTest(galdera=galdera):
+                for zatia in ("'KPI indizea' erabili", *aldiak):
+                    self.assertIn(zatia, prestatu(galdera))
+
+    def test_maiztasuna_kodeak_erabakitzen_du(self):
+        for galdera, maiztasuna in {
+            "Frantziako batez besteko inflazioa 2021 eta 2024 artean": "urtekoa",
+            "la inflación en España en los últimos 10 años": "urtekoa",
+            "Monthly inflation in Germany in 2023": "hilekoa",
+            "Paro trimestral en Madrid desde 2020": "hiruhilekoa",
+        }.items():
+            with self.subTest(galdera=galdera):
+                self.assertIn(f"Iragazkia: maiztasuna = '{maiztasuna}'", prestatu(galdera))
+
+    def test_urtea_kodeak_erabakitzen_du(self):
+        self.assertIn("Aldia: aldia = '2021'", prestatu("inflacion españa 2021"))
+        self.assertNotIn("Aldia: aldia =", prestatu("el PIB de España desde 2010"))
+        # Adierazle bakoitzak bere azken urtea du
+        self.assertIn(
+            "MAX(aldia) FROM rag_datuak WHERE adierazlea = 'BPG'", prestatu("Which has a higher GDP, Denmark or Ireland?")
+        )
+
+    def test_lurraldeak_alderatzean_zerrenda_osoa(self):
+        for galdera, zerrenda in {
+            "Gazteen langabezia EBko batezbestekoaren gainetik dago Italian 2024an?": "IN ('EB27', 'Italia')",
+            "el PIB de Euskadi y la media de la UE en 2023": "IN ('EB27', 'Euskadi')",
+            "¿Cuántos habitantes más tiene Madrid que Euskadi?": "IN ('Euskadi', 'Madril')",
+        }.items():
+            with self.subTest(galdera=galdera):
+                self.assertIn(zerrenda, prestatu(galdera))
+
+    def test_galdera_moten_oharrak(self):
+        for galdera, oharra in {
+            "Galiziako biztanleria azken 5 urteetan": "LIMIT 5",
+            "¿En qué años bajó el PIB de España?": "urte_arteko_aldaketa_pct < 0",
+            "Espainiako langabezia eta inflazioa 2023an": "kontsulta bakar batean",
+            "la tasa de paro media de España entre 2015 y 2019": "AVG(balioa)",
+        }.items():
+            with self.subTest(galdera=galdera):
+                self.assertIn(oharra, prestatu(galdera))
+
+    def test_ez_dago_eta_adierazle_ezagunak(self):
+        for galdera in ("paro de las mujeres", "Italiako zor publikoa", "precio de la vivienda", "housing prices"):
+            self.assertTrue(ez_dago(galdera), galdera)
+        for galdera in ("el paro en Francia", "Madrilgo biztanleria"):
+            self.assertFalse(ez_dago(galdera), galdera)
+        self.assertTrue(adierazlea_ezaguna(prestatu("¿Cuánto ha crecido el PIB de Cataluña?")))
+        self.assertFalse(adierazlea_ezaguna(prestatu("¿Quién es el presidente?")))

@@ -20,7 +20,7 @@ DatuGunek hiru aktore ditu: **Ikaslea** (weba eta aplikazio mugikorra), **Admini
 | EEF-04 | Segurtasuna | Sekretuak ingurune-aldagaietan eta GitHub Secrets-en, inoiz ez biltegian. Mugikorrean, tokena SecureStore-n. |
 | EEF-05 | Erabilgarritasuna | app2 responsive da (pantaila zabala, tableta, mugikorra) eta HTML semantikoa erabiltzen du. |
 | EEF-06 | Hizkuntza | MVPa euskaraz dago, baina interfazeko testu guztiak itzulgarriak dira (`t()`, react-i18next). |
-| EEF-07 | Errendimendua eta kostua | Txatbotak Groqen doako planarekin funtzionatzen du: 100 eskaera egunean (galdera bakoitzak 1 edo 2) eta minutuko 8K token; ikasle bakoitzak eguneko muga du. |
+| EEF-07 | Errendimendua eta kostua | Txatbotak Groqen doako planarekin funtzionatzen du: 100 eskaera egunean (galdera bakoitzak 1, edo 2 SQLa zuzendu behar bada) eta minutuko 8K token; ikasle bakoitzak eguneko muga du. |
 | EEF-08 | Mantengarritasuna | Adierazle berri bat = katalogoan errenkada bat; iturri berri bat = `DatuIturria` inplementatzen duen adaptatzaile bat. Logika zerbitzu-geruzan dago. |
 | EEF-09 | Kalitatea | Probak push eta PR bakoitzean (GitHub Actions); SonarCloud-en Quality Gate hito bakoitzean, eta huts eginez gero ezin da `main`-era batu. Proba automatikoek ez dute Groq erabiltzen. |
 | EEF-10 | Hedapena | Garapenean dena Docker Compose bidez. Ekoizpenean app1 eta app2 zerbitzari bereizietan egon daitezke, HTTPS bidez lotuta. |

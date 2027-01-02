@@ -139,15 +139,16 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
 ### Configuración del LLM (medida en pruebas)
 
 - `reasoning_effort="low"`.
-- **Lo que se puede decidir con código no se le explica al modelo:** antes de la llamada, Python sustituye en la pregunta (euskera, castellano e inglés) los meses, las zonas, los indicadores y el tipo de zona por los valores exactos de la vista, y decide si toca KPI o KPIH y la frecuencia (`rag_galdera.py`).
+- **Lo que se puede decidir con código no se le explica al modelo:** antes de la llamada, Python sustituye en la pregunta (euskera, castellano e inglés) los meses, las zonas, los indicadores y el tipo de zona por los valores exactos de la vista, y decide si toca KPI o KPIH, la frecuencia y el año (`rag_galdera.py`). «La media de la UE» es la zona `EB27`, no un `AVG`. Lo que Python no reconoce (p. ej. una errata) se deja tal cual: no hay corrector.
 - **Prompt propio** que pide solo el SQL. El prompt por defecto de LlamaIndex hace que el modelo invente un resultado y una respuesta, y eso gasta tokens.
-- **Respuesta resumida**, sin copiar las filas del resultado.
-- **Fórmulas fijas, calculadas en la vista** (variación interanual, tasa de inflación): el modelo lee el valor, no lo calcula. El único cálculo que hace es la inflación acumulada, a partir del índice.
+- **`EZ_DAGO` solo cuando hace falta:** si Python reconoce el indicador, el prompt no ofrece esa salida, porque el modelo la usaba de más. Sexo, deuda, vivienda e inflación acumulada fuera de España los responde Python, sin llamar a Groq.
+- **Python revisa el SQL antes de ejecutarlo** (una sola consulta, nombres, años y frecuencia, y que no divida tasas de inflación). Si la revisión o MySQL fallan, se le pide al modelo una corrección, una sola vez.
+- **Fórmulas fijas, calculadas en la vista** (variación interanual, tasa de inflación): el modelo lee el valor, no lo calcula. El único cálculo que hace es el cambio entre dos fechas (p. ej. la inflación acumulada, a partir del índice). Con años sueltos, la acumulada va de enero del primero a diciembre del último.
 - **Ejemplos de SQL en el contexto**, pocos, para los tipos de pregunta en los que el modelo falla (inflación acumulada, comparaciones, rankings, crecimiento, series). Usan zonas y fechas distintas de las preguntas de prueba.
 - **Nombres sin ambigüedad:** un solo nombre por concepto en la vista; lo que distingue el dato anual del mensual es el formato de `aldia`.
 - **El contexto se pasa con `context_query_kwargs`.** `NLSQLTableQueryEngine` no tiene parámetro `context_str`: si se pasa, lo ignora sin dar error.
 - **Sin `LIMIT` de filas:** ahorra poco y corta la serie sin avisar. Las series traen `aldia` y `ORDER BY aldia`.
-- **Respuestas de hasta 10 filas escritas por Python**, sin segunda llamada al LLM, con el periodo en el idioma de la interfaz (p. ej. «2024ko urria»). Con más filas, el modelo resume y remite al Explorador; con más de 300, no se le envían y se remite directamente al Explorador. La fuente la añade siempre el código.
+- **La respuesta la escribe siempre Python**, sin segunda llamada al LLM (al resumir, el modelo daba mínimos falsos), con el periodo en el idioma de la interfaz (p. ej. «2024ko urria») y la fuente. Hasta 12 filas, o si son todas del mismo periodo, se escriben todas; en series más largas, el primer valor, el último, el mínimo y el máximo, y se remite al Explorador; con más de 300 filas, solo se remite al Explorador.
 - Si el indicador no está en la vista, remite al catálogo de indicadores de DatuGune, nunca a herramientas externas.
 
 ### Seguridad
@@ -160,7 +161,7 @@ Diagrama E-R, entidades y relaciones: [docs/datu-eredua.md](docs/datu-eredua.md)
 
 ### Cuota de Groq
 
-- **Plan gratuito:** 100 peticiones al día, 200K tokens al día y 8K por minuto (medido el 30/12/2026; Groq los cambia, y los vigentes están en su consola). Manda el límite de peticiones: una por pregunta, o dos si el resultado tiene más de 10 filas.
+- **Plan gratuito:** 100 peticiones al día, 200K tokens al día y 8K por minuto (medido el 30/12/2026; Groq los cambia, y los vigentes están en su consola). Manda el límite de peticiones: una por pregunta, o dos si hay que corregir el SQL.
 - Las preguntas del chat de prueba del Panel de control cuentan en la misma cuota.
 - La vista `rag_datuak` incluye pocos indicadores para que el prompt sea corto. Los gráficos pueden tener más. Si preguntan por un indicador que no está en la vista, el chatbot remite al menú de indicadores.
 - **Desarrollo:** modo simulado del LLM (`RAG_MODO=mock`, con una subclase de `MockLLM` que devuelve un SQL fijo). **Las pruebas automáticas y los agentes de IA nunca llaman a Groq.** Las pruebas reales las hace el autor, a mano.
