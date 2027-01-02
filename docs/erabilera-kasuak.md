@@ -11,7 +11,7 @@ MVPak 20 erabilera-kasu ditu, hiru aktorerentzat: Ikaslearenak 8, Administratzai
 | Sistema (programatutako zeregina) | nagusia | zerbitzaria (cron) | Hilero, datuak modu inkrementalean eguneratzen ditu. |
 | Eurostat APIa | bigarren mailakoa | kanpoan | Datuak JSON-stat formatuan ematen ditu, gakorik gabe. |
 | INE APIa | bigarren mailakoa | kanpoan | Datuak JSON formatuan ematen ditu, gakorik gabe. |
-| Groq (LLM) | bigarren mailakoa | kanpoan | Txatbotaren galderak SQL bihurtzen ditu eta erantzuna idazten du. |
+| Groq (LLM) | bigarren mailakoa | kanpoan | Txatbotaren galderak SQL bihurtzen ditu. |
 
 ## Erabilera-kasuen zerrenda
 
@@ -84,12 +84,12 @@ Bost kasu deskribatzen dira xehe: sarbidea, esploratzailea, txatbota, katalogoa 
 - **Fluxu nagusia:**
   1. Ikasleak galdera idazten du hizkuntza naturalean.
   2. app1ek galderako izenak eta aldiak bistakoekin ordezten ditu, eta SQL bihurtzen du LLMarekin, `rag_datuak` bistaren gainean.
-  3. SQLa irakurtzeko soilik den erabiltzaile batekin exekutatzen da.
-  4. app1ek erantzun laburra itzultzen du, interfazearen hizkuntzan eta iturriarekin: 10 errenkada edo gutxiago badira, kodeak idazten du; serie luzeagoak LLMak laburtzen ditu.
+  3. app1ek SQLa egiaztatzen du (izenak, urteak, maiztasuna) eta irakurtzeko soilik den erabiltzaile batekin exekutatzen du. Huts eginez gero, LLMari behin eskatzen dio zuzentzeko.
+  4. app1ek erantzun laburra itzultzen du, interfazearen hizkuntzan eta iturriarekin. Kodeak idazten du beti: 12 errenkada edo gutxiago, edo aldi bakarreko zerrenda bat, osorik; serie luzeagoetan, lehen eta azken balioa, minimoa eta maximoa.
   5. Galdera, SQLa, emaitza eta denbora `TxatKontsulta`-n gordetzen dira.
 - **Fluxu alternatiboak:**
   - Eguneko muga gaindituta edo galdera luzeegia: mezua, LLMari deitu gabe.
-  - Adierazlea ez dago bistan: katalogora bideratzen du.
+  - Adierazlea ez dago bistan: katalogora bideratzen du. Sexua, zor publikoa, etxebizitza edo Espainiatik kanpoko inflazio metatua eskatuz gero, LLMari deitu gabe.
   - Errorea (SQL baliogabea, Groq ez dago erabilgarri): mezu orokorra; xehetasuna zerbitzarian erregistratzen da.
   - Errenkada asko: laburpena eta Esploratzailea erabiltzeko gomendioa.
 

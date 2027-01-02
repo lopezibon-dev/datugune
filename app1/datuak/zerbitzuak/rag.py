@@ -1,7 +1,8 @@
-"""RAG Text-to-SQL: galdera -> SQLa (LLM) -> errenkadak (MySQL) -> erantzuna (kodea edo LLM).
+"""RAG Text-to-SQL: galdera -> SQLa (LLM) -> errenkadak (MySQL) -> erantzuna (kodea).
 
 LLMak rag_datuak bista bakarrik ikusten du, eta SQLa irakurtzeko soilik den erabiltzaileak exekutatzen du.
 """
+import re
 from dataclasses import dataclass, field
 from functools import cache
 
@@ -13,14 +14,14 @@ from llama_index.llms.groq import Groq
 from sqlalchemy import create_engine
 
 from .aldiak import aldia_testuz
-from .rag_galdera import prestatu
-from .rag_testuak import BISTA, ERANTZUN_PROMPTA, EZ_DAGO, SQL_PROMPTA, TESTUINGURUA
+from .rag_galdera import ADIERAZLEAK, adierazlea_ezaguna, beharrezkoak, ez_dago, prestatu
+from .rag_testuak import BISTA, EZ_DAGO, SQL_PROMPTA, SQL_PROMPTA_BADA, TESTUINGURUA
 
-# Gehiago badira ez zaizkio LLMari bidaltzen (tokenak): erabiltzailea Esploratzailera bidaltzen da
+# Gehiago badira, erabiltzailea Esploratzailera bidaltzen da
 GEHIENEZKO_ERRENKADAK = 300
 GEHIENEZKO_SEGUNDOAK = 5
-# Honaino, erantzuna kodeak idazten du; hortik gora, LLMak laburtzen du
-KODEAREN_ERRENKADAK = 10
+# Honaino, errenkada guztiak idazten dira; hortik gora, serieen laburpena
+KODEAREN_ERRENKADAK = 12
 
 DATURIK_EZ = "Ez dago daturik galdera horretarako. Begiratu adierazleen katalogoa, zer datu dauden ikusteko."
 ERRENKADA_GEHIEGI = "Emaitzak datu gehiegi ditu hemen laburtzeko. Erabili Esploratzailea serie osoa ikusteko."
@@ -42,14 +43,13 @@ class RagErantzuna:
 
 
 class LlmSimulatua(MockLLM):
-    """Groq-en ordezkoa testetarako eta garapenerako: beti SQL eta erantzun berak itzultzen ditu."""
+    """Groq-en ordezkoa testetarako eta garapenerako: beti SQL bera itzultzen du."""
 
     sql: str = (
         f"SELECT adierazlea, lurraldea, aldia, balioa, unitatea, iturria FROM {BISTA} "
         "WHERE adierazlea = 'Langabezia-tasa' AND lurraldea = 'Euskadi' AND maiztasuna = 'urtekoa' "
         "ORDER BY aldia DESC LIMIT 1"
     )
-    erantzuna: str = "Erantzun simulatua."
 
     def __init__(self, sql=None):
         super().__init__()
@@ -57,7 +57,7 @@ class LlmSimulatua(MockLLM):
             self.sql = sql
 
     def complete(self, prompt, formatted=False, **kwargs):
-        return CompletionResponse(text=self.sql if prompt.rstrip().endswith("SQL:") else self.erantzuna)
+        return CompletionResponse(text=self.sql)
 
 
 def sortu_llm():
@@ -77,12 +77,20 @@ def galdetu(galdera, llm=None):
     """Galdera bati erantzuten dio. Edozein hutsegite RagErrorea bihurtzen da."""
     sql = ""
     try:
-        llm = llm or sortu_llm()
-        sql = _sortu_sql(galdera, llm)
-        if sql.strip("`'\"; ") == EZ_DAGO:
+        prestatua = prestatu(galdera)
+        if ez_dago(galdera) or EZ_DAGO in prestatua:
             return RagErantzuna(DATURIK_EZ, "")
-        errenkadak = _exekutatu(sql)
-        return RagErantzuna(_idatzi(galdera, errenkadak, llm), sql, errenkadak)
+        llm = llm or sortu_llm()
+        sql = _sortu_sql(prestatua, llm)
+        try:
+            errenkadak = _egiaztatu_eta_exekutatu(sql, prestatua)
+        except Exception as errorea:
+            # Aukera bakarra zuzentzeko: eskaera bat gehiago, huts egindakoetan bakarrik
+            sql = _sortu_sql(f"{prestatua}\nAurreko SQLa: {sql}\nErrorea: {_labur(errorea)}\nZuzendu SQLa.", llm)
+            errenkadak = _egiaztatu_eta_exekutatu(sql, prestatua)
+        if errenkadak is None:
+            return RagErantzuna(DATURIK_EZ, "")
+        return RagErantzuna(_idatzi(errenkadak, sql), sql, errenkadak)
     except Exception as errorea:
         raise RagErrorea("Ezin izan da galdera erantzun.", sql) from errorea
 
@@ -102,19 +110,46 @@ def _datu_basea(url):
     return SQLDatabase(motorra, include_tables=[BISTA], view_support=True)
 
 
-def _sortu_sql(galdera, llm):
-    """1. deia: SQLa idatzi, exekutatu gabe. Izenak eta aldiak lehenago prestatzen dira (rag_galdera)."""
+def _sortu_sql(prestatua, llm):
+    """LLMaren dei bakarra: SQLa idatzi, exekutatu gabe. Izenak eta aldiak lehenago prestatzen dira (rag_galdera)."""
     motorra = NLSQLTableQueryEngine(
         sql_database=_datu_basea(settings.RAG_DB_URL),
         tables=[BISTA],
         llm=llm,
         embed_model=MockEmbedding(embed_dim=1),
         context_query_kwargs={BISTA: TESTUINGURUA},
-        text_to_sql_prompt=SQL_PROMPTA,
+        text_to_sql_prompt=SQL_PROMPTA_BADA if adierazlea_ezaguna(prestatua) else SQL_PROMPTA,
         synthesize_response=False,
         sql_only=True,
     )
-    return motorra.query(prestatu(galdera)).metadata["sql_query"]
+    return motorra.query(prestatua).metadata["sql_query"]
+
+
+def _labur(errorea):
+    return str(getattr(errorea, "orig", None) or errorea)[:200]
+
+
+def _egiaztatu_eta_exekutatu(sql, prestatua):
+    """Errenkadak; None, LLMak daturik ez dagoela badio."""
+    if sql.strip("`'\"; ") == EZ_DAGO:
+        return None
+    if ";" in sql.strip().rstrip(";"):
+        raise ValueError("Kontsulta bakarra behar da.")
+    if "Inflazio-tasa" in sql and re.search(r"balioa\s*/", sql):
+        raise ValueError("Inflazio-tasak ezin dira zatitu: 'KPI indizea' behar da.")
+    if settings.RAG_MODO == "groq":  # LLM simulatuak SQL bera itzultzen du beti: ez dator bat galderarekin
+        _egiaztatu_izenak(sql, prestatua)
+    return _exekutatu(sql)
+
+
+def _egiaztatu_izenak(sql, prestatua):
+    """SQLak kodeak ezagututako izenak, urteak eta maiztasuna izan behar ditu; bestela, beste datu bat emango luke."""
+    falta = [hitza for hitza in beharrezkoak(prestatua) if hitza not in sql]
+    if falta:
+        raise ValueError(f"SQLan falta da: {', '.join(falta)}")
+    maiztasuna = re.search(r"Iragazkia: (maiztasuna = '\w+')", prestatua)
+    if maiztasuna and maiztasuna[1] not in sql and not re.search(r"aldia\s*(?:=|IN|LIKE)\s*\(?'", sql):
+        raise ValueError(f"SQLan falta da: {maiztasuna[1]}")
 
 
 def _exekutatu(sql):
@@ -127,26 +162,39 @@ def _exekutatu(sql):
         return [dict(errenkada) for errenkada in emaitza.mappings().fetchmany(GEHIENEZKO_ERRENKADAK + 1)]
 
 
-def _idatzi(galdera, errenkadak, llm):
-    """Errenkada gutxi badira, kodeak idazten ditu; serie luzeak LLMak laburtzen ditu (2. deia)."""
+def _idatzi(errenkadak, sql):
+    """Erantzuna kodeak idazten du beti: errenkadak banan-banan, edo serie luzeen laburpena."""
     if not any(_zenbakiak(errenkada) for errenkada in errenkadak):
         return DATURIK_EZ
     if len(errenkadak) > GEHIENEZKO_ERRENKADAK:
         return ERRENKADA_GEHIEGI
-    if len(errenkadak) <= KODEAREN_ERRENKADAK:
+    errenkadak = [_aldaketari_izena_jarri(errenkada, sql) for errenkada in errenkadak]
+    # Aldi bakarreko zerrendak (herrialdeak...) osorik: izenak dira erantzuna
+    if len(errenkadak) <= KODEAREN_ERRENKADAK or len({errenkada.get("aldia") for errenkada in errenkadak}) == 1:
         erantzuna = _errenkadak_testuz(errenkadak)
     else:
-        prompta = ERANTZUN_PROMPTA.format(galdera=galdera, emaitza=_taula_testuz(errenkadak))
-        erantzuna = " ".join(llm.complete(prompta).text.split())
+        erantzuna = _serieak_testuz(errenkadak)
     iturriak = sorted({errenkada["iturria"] for errenkada in errenkadak if errenkada.get("iturria")})
     return f"{erantzuna} Iturria: {', '.join(iturriak)}." if iturriak else erantzuna
+
+
+def _aldaketari_izena_jarri(errenkada, sql):
+    """Bi aldiren arteko aldaketaren zutabeari LLMak nahi duen izena jartzen dio: hemen, beti berdina."""
+    if sum(map(_aldia_da, errenkada)) < 2:
+        return errenkada
+    adierazlea = next((izena for izena in ADIERAZLEAK if f"'{izena}'" in sql), "")
+    izena = "inflazio metatua_pct" if "'KPI indizea'" in sql else f"{adierazlea} aldaketa_pct".strip()
+    return {
+        izena if z.endswith("_pct") and z != "urte_arteko_aldaketa_pct" else z: balioa
+        for z, balioa in errenkada.items()
+    }
 
 
 TESTU_ZUTABEAK = {"adierazlea", "unitatea", "maiztasuna", "lurraldea", "lurralde_mota", "iturria"}
 
 
 def _aldia_da(zutabea):
-    return zutabea.endswith("aldia")
+    return "aldia" in zutabea
 
 
 def _zenbakiak(errenkada):
@@ -188,6 +236,30 @@ def _errenkadak_testuz(errenkadak):
     return ": ".join(t for t in (burua, "; ".join(lerroak)) if t) + "."
 
 
+def _serieak_testuz(errenkadak):
+    """Serie luzeak: lehena, azkena, txikiena eta handiena, adierazle eta lurralde bakoitzeko. LLMrik gabe."""
+    serieak = {}
+    for errenkada in errenkadak:
+        serieak.setdefault((errenkada.get("adierazlea"), errenkada.get("lurraldea")), []).append(errenkada)
+    if len(serieak) > KODEAREN_ERRENKADAK or not all("aldia" in e and e.get("balioa") is not None for e in errenkadak):
+        return ERRENKADA_GEHIEGI
+    testuak = []
+    for izenak, seriea in serieak.items():
+        seriea.sort(key=lambda e: e["aldia"])
+        aipagarriak = {
+            "lehena": seriea[0], "azkena": seriea[-1],
+            "txikiena": min(seriea, key=lambda e: e["balioa"]), "handiena": max(seriea, key=lambda e: e["balioa"]),
+        }
+        testuak.append(
+            f"{', '.join(i for i in izenak if i)}: "
+            + "; ".join(
+                f"{zein}, {_balioa_testuz(e, 'balioa')} ({aldia_testuz(str(e['aldia']))})"
+                for zein, e in aipagarriak.items()
+            )
+        )
+    return ". ".join(testuak) + ". Serie osoa ikusteko, erabili Esploratzailea."
+
+
 def _balioak_testuz(errenkada):
     """Lehen balioa, eta besteak parentesi artean: «% 1,8» edo «31.147,96 euro (urte arteko aldaketa: % 7,5)»."""
     testuak = [
@@ -201,24 +273,3 @@ def _balioak_testuz(errenkada):
 
 def _etiketa(zutabea):
     return zutabea.removesuffix("_pct").replace("_", " ")
-
-
-def _taula_testuz(errenkadak):
-    """LLMarentzako taula: errenkada guztietan berdina dena behin bakarrik, tokenak aurrezteko."""
-    zutabeak = [
-        z for z in errenkadak[0]
-        if z not in ("iturria", "unitatea") and any(errenkada[z] is not None for errenkada in errenkadak)
-    ]
-    berdinak = [z for z in zutabeak if z in TESTU_ZUTABEAK and len({e[z] for e in errenkadak}) == 1]
-    besteak = [z for z in zutabeak if z not in berdinak]
-    lerroak = [f"{z}: {errenkadak[0][z]}" for z in berdinak] + [" | ".join(besteak)]
-    for errenkada in errenkadak:
-        lerroak.append(
-            " | ".join(
-                aldia_testuz(str(errenkada[z])) if _aldia_da(z)
-                else str(errenkada[z]) if z in TESTU_ZUTABEAK
-                else _balioa_testuz(errenkada, z)
-                for z in besteak
-            )
-        )
-    return "\n".join(lerroak)

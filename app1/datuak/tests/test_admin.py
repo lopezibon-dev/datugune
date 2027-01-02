@@ -27,6 +27,12 @@ class SarbideaTest(TestCase):
         self.client.force_login(AdministratzaileaFactory())
         self.assertEqual(self.client.get(reverse("admin:index")).status_code, 200)
 
+    def test_saioa_ixtean_ez_dago_ingelesezko_testurik(self):
+        self.client.force_login(AdministratzaileaFactory())
+        erantzuna = self.client.post(reverse("admin:logout"))
+        self.assertContains(erantzuna, "Hasi saioa berriro")
+        self.assertNotContains(erantzuna, "Thanks for")
+
 
 class AdminTestOinarria(TestCase):
     def setUp(self):

@@ -1,4 +1,4 @@
-"""LLMari bidaltzen zaizkion testuak: bi promptak eta rag_datuak bistaren deskribapena.
+"""LLMari bidaltzen zaizkion testuak: SQLa eskatzeko promptak eta rag_datuak bistaren deskribapena.
 
 Groq-ekin egindako probetan neurtuta daude: aldatuz gero, proba horiek errepikatu behar dira.
 """
@@ -11,27 +11,24 @@ EZ_DAGO = "EZ_DAGO"
 # Adibideetan, zutabe berak beti
 ZUTABEAK = "adierazlea, lurraldea, aldia, balioa, unitatea, urte_arteko_aldaketa_pct, iturria"
 
-SQL_PROMPTA = PromptTemplate(
+_EZ_DAGO_ARAUA = (
+    f"Galdera zerrendako adierazleei buruzkoa ez bada, itzuli {EZ_DAGO} bakarrik. "
+    "Ez ordeztu adierazle bat beste batekin.\n"
+)
+_ADIERAZLEA_BADA_ARAUA = "Galderako adierazlea zerrendan dago: itzuli beti SQL kontsulta bat.\n"
+_SQL_PROMPTA = (
     "Sortu {dialect} kontsulta bakar bat galderari erantzuteko.\n"
     "Itzuli SQLa bakarrik: azalpenik, markdownik eta beste testurik gabe.\n"
     "Erabili eskeman dauden taula eta zutabeak bakarrik.\n"
     f"Hautatu beti: {ZUTABEAK}. "
     "Agregazioetan (AVG...) bakarrik: kendu aldia eta urte_arteko_aldaketa_pct, eta erabili GROUP BY.\n"
     "Serieak aldiaren arabera ordenatu. Ez erabili LIMIT, sailkapenetan edo azken datua eskatzean izan ezik.\n"
-    f"Galdera zerrendako adierazleei buruzkoa ez bada, itzuli {EZ_DAGO} bakarrik. "
-    "Ez ordeztu adierazle bat beste batekin.\n"
+    "{araua}"
     "Eskema:\n{schema}\n\nGaldera: {query_str}\nSQL: "
 )
-
-ERANTZUN_PROMPTA = PromptTemplate(
-    "Galdera bat emanda, SQL kontsulta bat exekutatu da eta emaitza hau lortu da.\n"
-    "Erantzun galderari euskaraz, emaitzan oinarrituta soilik, gehienez 3 esaldi laburretan eta markdownik gabe.\n"
-    "Idatzi balioak eta aldiak emaitzan dauden bezala. Ez gehitu iruzkinik, arrazoirik edo beste daturik, "
-    "eta ez aipatu iturria.\n"
-    "Ez kopiatu zerrenda: eman lehen eta azken balioa, minimoa eta maximoa, eta gomendatu DatuGuneko "
-    "Esploratzailea serie osoa ikusteko.\n"
-    "Galdera: {galdera}\nEmaitza:\n{emaitza}\nErantzuna: "
-)
+SQL_PROMPTA = PromptTemplate(_SQL_PROMPTA.replace("{araua}", _EZ_DAGO_ARAUA))
+# Kodeak adierazlea ezagutu duenean
+SQL_PROMPTA_BADA = PromptTemplate(_SQL_PROMPTA.replace("{araua}", _ADIERAZLEA_BADA_ARAUA))
 
 TESTUINGURUA = f"""\
 {BISTA}: datu sozioekonomikoen taula laua. Errenkada bakoitza balio bat da.

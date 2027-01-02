@@ -48,7 +48,7 @@ LURRALDEAK = {
     "ES42": "Gaztela-Mantxa|Castilla-La Mancha|Castilla La Mancha|Castile-La Mancha",
     "ES43": "Extremadura", "ES51": "Katalunia|Cataluña|Catalonia|catal[aá]n",
     "ES52": "Valentziako Erkidego|Valentzia|Comunidad Valenciana|Comunitat Valenciana|Valencia",
-    "ES53": "Balear Uharte|Balearrak|(?:Islas )?Baleares|Balearic Islands",
+    "ES53": "Balear Uharte|Balearr|(?:Islas )?Baleares|Balearic Islands",
     "ES61": "Andaluzia|Andalucía|Andalusia|andalu[zc]", "ES62": "Murtzia|Murcia",
     "ES70": "Kanari|(?:Islas )?Canarias|Canary Islands",
 }
@@ -58,9 +58,9 @@ ADIERAZLEAK = {
                                r"|youth unemployment(?: rate)?",
     "Langabezia-tasa": r"langabezia(?:[- ]tasa)?|(?:tasa de )?(?:paro|desempleo)\b|unemployment(?: rate)?",
     "BPG biztanleko": r"BPG biztanleko|biztanleko BPG|PIB per c[aá]pita|PIB por habitante"
-                      r"|GDP per capita|per capita GDP",
+                      r"|GDP per capita|per capita GDP|\brich(?:er|est)?\b|\bric[oa]s?\b|aberats|\bpoor|\bpobre|txiro",
     "BPG": r"BPG|PIB\b|GDP\b",
-    "Biztanleria": r"biztanleria|poblaci[oó]n|population",
+    "Biztanleria": r"biztanle(?!ko)|habitantes|poblaci[oó]n|population|inhabitants",
 }
 _ADIERAZLEA = re.compile(
     "|".join(rf"(?P<a{i}>\b(?:{erroak})\w*)" for i, erroak in enumerate(ADIERAZLEAK.values())), re.IGNORECASE
@@ -69,7 +69,18 @@ _INFLAZIOA = re.compile(r"infla[zct]", re.IGNORECASE)
 _HAZKUNDEA = re.compile(r"\b(?:haz[ik]|aldaketa|aldatu|crec|aument|variaci|gr[eo]w|increase|change)", re.IGNORECASE)
 _METATUA = re.compile(r"metatu|acumulad|cumulative|accumulated", re.IGNORECASE)
 # «¿Cuánto han subido los precios entre 2020 y 2025?» ere inflazio metatua da; etxebizitzarena, ez
-_PREZIOAK = re.compile(r"\bprezio|\bprecios?\b|\bprices?\b", re.IGNORECASE)
+_PREZIOAK = re.compile(
+    r"\bprezio|\bprecios?\b|\bprices?\b|\b(?:IPC|KPI|CPI)(?:a|ak|aren)?\b|encarec|garesti"
+    r"|bizitzaren kostu|coste de (?:la )?vida|cost of living",
+    re.IGNORECASE,
+)
+_NOIZTIK = re.compile(r"\bdesde\b|\bsince\b|[0-9]{4}(?:e?tik)\b|geroztik", re.IGNORECASE)
+# Bistan ez dagoena: kodeak erabakitzen du, LLMari galdetu gabe
+_EZ_DAGOENA = re.compile(
+    r"emakume|gizon|\bmujer|\bhombre|femenin|masculin|\b(?:wo)?men\b|\b(?:fe)?male\b"
+    r"|\bzor\b|\bzorra|\bdeuda|\bdebt|etxebizitz|vivienda|\bhous(?:e|ing)",
+    re.IGNORECASE,
+)
 _ETXEBIZITZA = re.compile(r"etxebizitz|vivienda|hous(?:e|ing)", re.IGNORECASE)
 # «Zein hilabetetan / erkidegotan ... handiena?»: errenkada bakarra; «zein hiru ... handienak»: ez
 _BAKARRA = re.compile(
@@ -81,7 +92,7 @@ _ZENBAT = re.compile(
     re.IGNORECASE,
 )
 _ZEIN = re.compile(
-    r"lurralde_mota|\bzein (?:hilabete|urte)|\bqué (?:mes|año)\b|\bwhich (?:month|year)\b", re.IGNORECASE
+    r"lurralde_mota|\bzein (?:hilabete|urte)|\bqué (?:mes(?:es)?|años?)\b|\bwhich (?:month|year)s?\b", re.IGNORECASE
 )
 # Bilakaerari buruzko galderek serie osoa behar dute, ez azken datua
 _SERIEA = re.compile(
@@ -90,8 +101,24 @@ _SERIEA = re.compile(
     re.IGNORECASE,
 )
 _BATEZBESTEKOA = re.compile(r"batez ?beste|\bmedia\b|\baverage\b", re.IGNORECASE)
+# «Media de la UE», «EBko batezbestekoa»: EB27 lurraldearen balioa da, ez AVG
+_EB_BATEZBESTEKOA = re.compile(
+    r"\bmedia\s+(?:europea|de\s+la\s+(?:UE|Unión Europea))\b|\b(?:EU|European(?: Union)?)\s+average\b"
+    r"|\b(?:EBko|Europar Batasuneko|Europako)\s+batez ?beste\w*",
+    re.IGNORECASE,
+)
+_ZEIN_URTE = re.compile(r"\bzein urte|\bqué años?\b|\bwhich years?\b", re.IGNORECASE)
+_BEHERAKADA = re.compile(
+    r"\bbaj(?:ó|aron|ado)|\bcay|\bperd(?:ió|ieron)|\blost\b|\bfell\b|\bdecreas|jaitsi|galdu", re.IGNORECASE
+)
+_AZKEN_URTEAK = re.compile(
+    r"azken\s+(?P<eu>[0-9]+)\s+urte|[uú]ltimos\s+(?P<es>[0-9]+)\s+años|\b(?:last|past)\s+(?P<en>[0-9]+)\s+years",
+    re.IGNORECASE,
+)
 _URTEA = re.compile(r"\b(?:19|20)[0-9]{2}")
+_HILABETEA_DU = re.compile(r"\([0-9]{4}-[0-9]{2}\)")
 _HIRUHILEKOA = re.compile(r"hiruhile|trimestr|quarter|Q[1-4]", re.IGNORECASE)
+_HILEKOA = re.compile(r"\bhil(?:abete|eko|ez)|\bmes(?:es)?\b|\bmensual|\bmonth|\([0-9]{4}-[0-9]{2}\)", re.IGNORECASE)
 # «EBko herrialde», «comunidad autónoma»: lurralde-mota bat da, ez lurralde jakin bat
 _HERRIALDEAK = re.compile(
     r"(?:\b(?:EBko|Europar Batasuneko)\s+)?(?:zein\s+)?\bherrialde\w*"
@@ -101,17 +128,38 @@ _HERRIALDEAK = re.compile(
     re.IGNORECASE,
 )
 _ERKIDEGOAK = re.compile(
-    r"(?<!Valentziako )(?<!Autonomia )\berkidego\w*|\bcomunidad(?:es)? aut[oó]nomas?\b(?! de)"
-    r"|\bautonomous communit(?:y|ies)\b",
+    r"(?<!Valentziako )(?<!Autonomia )\berkidego\w*|\bcomunidad aut[oó]noma\b(?! de)|\bcomunidades(?: aut[oó]nomas)?\b"
+    r"|\b(?:qué|cada|la) comunidad\b(?! aut[oó]noma| valenciana| foral| de)|\bregiones\b"
+    r"|\b(?:autonomous )?communities\b|\bautonomous community\b|\bregions\b",
     re.IGNORECASE,
 )
 
 
+def ez_dago(galdera):
+    """Bistak ez duen zerbait eskatzen du: sexua, zor publikoa edo etxebizitza."""
+    return bool(_EZ_DAGOENA.search(galdera))
+
+
+def adierazlea_ezaguna(prestatua):
+    """Galderako adierazlea kodeak ezagutu du: LLMak ezin du «ez dago» erantzun."""
+    return any(f"'{izena}'" in prestatua for izena in ADIERAZLEAK) or "Inflazio" in prestatua
+
+
+def beharrezkoak(prestatua):
+    """SQLak nahitaez izan behar dituenak: kodeak galderan ezagutu dituen adierazleak, lurraldeak eta urteak."""
+    izenak = [*ADIERAZLEAK, *Lurraldea.objects.values_list("izena", flat=True)]
+    galdera = prestatua.splitlines()[0]
+    ezagunak = [izena for izena in izenak if f"'{izena}'" in galdera]
+    if "lurralde_mota = " in galdera:
+        ezagunak.append("lurralde_mota")
+    return ezagunak + sorted(set(_URTEA.findall(galdera)))
+
+
 def prestatu(galdera):
     """LLMak jasoko duen galdera, bistako izen eta aldi zehatzekin."""
-    galdera = _hilabeteak_gehitu(galdera)
+    galdera, eb_batezbestekoa = _EB_BATEZBESTEKOA.subn("EU", _hilabeteak_gehitu(galdera))
     galdera = _ADIERAZLEA.sub(lambda a: f"'{list(ADIERAZLEAK)[int(a.lastgroup[1:])]}'", galdera)
-    if _HERRIALDEAK.search(galdera) and not _BATEZBESTEKOA.search(galdera):
+    if _HERRIALDEAK.search(galdera) and not (eb_batezbestekoa or _BATEZBESTEKOA.search(galdera)):
         # «Zein herrialdek du EBn...?»: EB multzoa da hor, ez EB27 lurraldea
         galdera = re.sub(rf"\b(?:{LURRALDEAK['EU27_2020']})\w*", "", _HERRIALDEAK.sub("herrialde", galdera))
     galdera = _HERRIALDEAK.sub("lurralde_mota = 'herrialdea'", galdera)
@@ -124,19 +172,42 @@ def _oharrak(galdera, lurraldeak):
     """LLMak asmatu behar ez dituen erabakiak: maiztasuna, aldaketaren zutabea eta KPI edo KPIH."""
     urteak = set(_URTEA.findall(galdera))
     urterik = urteak or _ZEIN.search(galdera)
-    if "'Langabezia-tasa'" in galdera and urterik and not _HIRUHILEKOA.search(galdera):
-        yield "Iragazkia: maiztasuna = 'urtekoa'"
+    if maiztasuna := _maiztasuna(galdera, urterik):
+        yield f"Iragazkia: maiztasuna = '{maiztasuna}'"
+    if len(lurraldeak) > 1 and not (_INFLAZIOA.search(galdera) or _METATUA.search(galdera)):
+        izenak = ", ".join(f"'{l.izena}'" for l in lurraldeak)
+        yield f"Lurraldeak: lurraldea IN ({izenak}); errenkada bana, kenketarik eta AVGrik gabe"
+    if urtea := _urte_bakarra(galdera, urteak):
+        yield f"Aldia: aldia = '{urtea}'"
+    adierazleak = sum(f"'{izena}'" in galdera for izena in ADIERAZLEAK) + bool(_INFLAZIOA.search(galdera))
+    if adierazleak > 1:
+        yield "Adierazle bat baino gehiago: kontsulta bakar batean, OR erabiliz"
+    if azkenak := _AZKEN_URTEAK.search(galdera):
+        yield f"Aldia: maiztasuna = 'urtekoa', ORDER BY aldia DESC LIMIT {azkenak[azkenak.lastgroup]}"
+    if _BATEZBESTEKOA.search(galdera):
+        yield "Batezbestekoa: AVG(balioa) AS balioa, aldia gabe, GROUP BY"
+    mailakoa = "tasa'" not in galdera and not _INFLAZIOA.search(galdera)  # tasek ez dute aldaketaren zutaberik
+    if mailakoa and _ZEIN.search(galdera) and _BEHERAKADA.search(galdera):
+        yield "Beherakada: iragazi urte_arteko_aldaketa_pct < 0, ORDER BY aldia"
+    if len(lurraldeak) > 1 and not (urterik or _SERIEA.search(galdera) or _HAZKUNDEA.search(galdera)):
+        yield f"Aldia: azken urtea, {_azken_urtea(galdera)}; errenkada bat lurralde bakoitzeko"
     if "lurralde_mota" in galdera and not urteak:
-        yield "Aldia: adierazle horren azken urtea, aldia = (SELECT MAX(aldia) ... AND maiztasuna = 'urtekoa')"
+        yield f"Aldia: adierazle horren azken urtea, {_azken_urtea(galdera)}"
     if len(lurraldeak) == 1 and not (
         urterik or _SERIEA.search(galdera) or _HAZKUNDEA.search(galdera) or _BAKARRA.search(galdera)
     ):
         yield "Aldia: azken datua bakarrik, ORDER BY aldia DESC LIMIT 1"
     if _ZEIN.search(galdera) and _BAKARRA.search(galdera) and not _ZENBAT.search(galdera):
         yield "Sailkapena: errenkada bakarra, ORDER BY balioa eta LIMIT 1"
-    if _METATUA.search(galdera) or (len(urteak) > 1 and _PREZIOAK.search(galdera) and not _ETXEBIZITZA.search(galdera)):
+    tartea = len(urteak) > 1 or (urteak and _NOIZTIK.search(galdera))
+    if _METATUA.search(galdera) or (tartea and _PREZIOAK.search(galdera) and not _ETXEBIZITZA.search(galdera)):
         if all(_prezio_indizea(l, lurraldeak) == "KPI" for l in lurraldeak):
             yield "Inflazio metatua: 'KPI indizea' erabili, ez inflazio-tasa"
+            if urteak and not _HILABETEA_DU.search(galdera):
+                # Urteak bakarrik: lehenengoaren urtarriletik azkenaren abendura (edo azken datura)
+                amaiera = f" AND aldia <= '{max(urteak)}-12'" if len(urteak) > 1 else ""
+                yield (f"Aldiak: a.aldia = '{min(urteak)}-01', b.aldia = (SELECT MAX(aldia) FROM rag_datuak "
+                       f"WHERE adierazlea = 'KPI indizea'{amaiera})")
         else:
             yield "Inflazio metatuaren daturik ez dago lurralde horietarako: itzuli EZ_DAGO"
     elif _INFLAZIOA.search(galdera):
@@ -152,6 +223,33 @@ def _oharrak(galdera, lurraldeak):
         yield "Aldaketa bi aldiren artean: inflazio metatuaren adibidea bezala, adierazle honekin (aldaketa_pct)"
     elif _HAZKUNDEA.search(galdera) and len(urteak) == 1:
         yield "Aldaketa: irakurri urte_arteko_aldaketa_pct zutabea, ez kalkulatu"
+
+
+def _azken_urtea(galdera):
+    """Adierazle bakoitzak bere azken urtea du (BPG, 2024; langabezia, 2025): izena idatzita, LLMak ez ahazteko."""
+    izenak = [izena for izena in ADIERAZLEAK if f"'{izena}'" in galdera]
+    iragazkia = f"adierazlea = '{izenak[0]}'" if len(izenak) == 1 else "..."
+    return f"aldia = (SELECT MAX(aldia) FROM rag_datuak WHERE {iragazkia} AND maiztasuna = 'urtekoa')"
+
+
+def _urte_bakarra(galdera, urteak):
+    """Urte oso bat bakarrik aipatzen bada, hori; hilabeteak, hiruhilekoak eta «2015etik» ez dira sartzen."""
+    zatiak = (_HILEKOA, _HIRUHILEKOA, _NOIZTIK, _SERIEA, _METATUA, _ZEIN_URTE)
+    return next(iter(urteak)) if len(urteak) == 1 and not any(z.search(galdera) for z in zatiak) else None
+
+
+def _maiztasuna(galdera, urterik):
+    """Langabeziak eta inflazioak bina maiztasun dituzte bistan: kodeak aukeratzen du, nahas ez daitezen."""
+    inflazioa = _INFLAZIOA.search(galdera) and not _METATUA.search(galdera)
+    if inflazioa and _HILEKOA.search(galdera):
+        return "hilekoa"
+    if "'Langabezia-tasa'" in galdera and _HIRUHILEKOA.search(galdera):
+        return "hiruhilekoa"
+    if (inflazioa or "'Langabezia-tasa'" in galdera) and (
+        urterik or _SERIEA.search(galdera) or _BATEZBESTEKOA.search(galdera)
+    ):
+        return "urtekoa"
+    return None
 
 
 def _hilabeteak_gehitu(galdera):
